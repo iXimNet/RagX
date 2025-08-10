@@ -5,7 +5,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"rag-core/internal/errors"
+	"RagX/internal/errors"
 )
 
 // ErrorHandler 是一个处理应用错误的中间件

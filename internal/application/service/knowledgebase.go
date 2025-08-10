@@ -8,12 +8,12 @@ import (
 
 	"encoding/json"
 
-	"rag-core/internal/application/service/retriever"
-	"rag-core/internal/common"
-	"rag-core/internal/logger"
-	"rag-core/internal/models/embedding"
-	"rag-core/internal/types"
-	"rag-core/internal/types/interfaces"
+	"RagX/internal/application/service/retriever"
+	"RagX/internal/common"
+	"RagX/internal/logger"
+	"RagX/internal/models/embedding"
+	"RagX/internal/types"
+	"RagX/internal/types/interfaces"
 	"github.com/google/uuid"
 )
 

@@ -11,11 +11,11 @@ import (
 	"sort"
 	"time"
 
-	"rag-core/internal/config"
-	"rag-core/internal/logger"
-	"rag-core/internal/models/chat"
-	"rag-core/internal/types"
-	"rag-core/internal/types/interfaces"
+	"RagX/internal/config"
+	"RagX/internal/logger"
+	"RagX/internal/models/chat"
+	"RagX/internal/types"
+	"RagX/internal/types/interfaces"
 )
 
 // PluginRewrite is a plugin for rewriting user queries

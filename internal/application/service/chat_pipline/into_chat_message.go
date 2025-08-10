@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"rag-core/internal/logger"
-	"rag-core/internal/types"
+	"RagX/internal/logger"
+	"RagX/internal/types"
 )
 
 // PluginIntoChatMessage handles the transformation of search results into chat messages

@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"sort"
 
-	"rag-core/internal/logger"
-	"rag-core/internal/types"
+	"RagX/internal/logger"
+	"RagX/internal/types"
 )
 
 // PluginMerge handles merging of search result chunks

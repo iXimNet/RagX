@@ -4,8 +4,8 @@ import (
 	"context"
 	"strings"
 
-	"rag-core/internal/logger"
-	"rag-core/internal/types"
+	"RagX/internal/logger"
+	"RagX/internal/types"
 )
 
 // PluginStreamFilter implements stream filtering functionality for chat pipeline

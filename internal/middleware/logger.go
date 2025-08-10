@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"rag-core/internal/logger"
-	"rag-core/internal/types"
+	"RagX/internal/logger"
+	"RagX/internal/types"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 )

@@ -3,7 +3,7 @@ package chatpipline
 import (
 	"context"
 
-	"rag-core/internal/types"
+	"RagX/internal/types"
 )
 
 // Plugin defines the interface for chat pipeline plugins

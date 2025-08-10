@@ -3,7 +3,7 @@ package common
 import (
 	"log"
 
-	"rag-core/internal/config"
+	"RagX/internal/config"
 	"github.com/hibiken/asynq"
 )
 

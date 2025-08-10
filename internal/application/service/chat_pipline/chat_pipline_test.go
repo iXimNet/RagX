@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"testing"
 
-	"rag-core/internal/types"
+	"RagX/internal/types"
 )
 
 // Define a test Plugin implementation

@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	"rag-core/internal/types"
+	"RagX/internal/types"
 	"github.com/sirupsen/logrus"
 )
 

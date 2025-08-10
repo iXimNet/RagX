@@ -7,7 +7,7 @@ import (
 	"mime/multipart"
 	"path/filepath"
 
-	"rag-core/internal/types/interfaces"
+	"RagX/internal/types/interfaces"
 	"github.com/google/uuid"
 	"github.com/minio/minio-go/v7"
 	"github.com/minio/minio-go/v7/pkg/credentials"

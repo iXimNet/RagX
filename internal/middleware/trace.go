@@ -10,8 +10,8 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
 
-	"rag-core/internal/tracing"
-	"rag-core/internal/types"
+	"RagX/internal/tracing"
+	"RagX/internal/types"
 )
 
 // Custom ResponseWriter to capture response content

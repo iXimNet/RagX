@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"time"
 
-	"rag-core/internal/types"
-	"rag-core/internal/types/interfaces"
+	"RagX/internal/types"
+	"RagX/internal/types/interfaces"
 	"github.com/redis/go-redis/v9"
 )
 

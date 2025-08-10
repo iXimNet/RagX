@@ -4,10 +4,10 @@ import (
 	"context"
 	"strings"
 
-	"rag-core/internal/config"
-	"rag-core/internal/logger"
-	"rag-core/internal/types"
-	"rag-core/internal/types/interfaces"
+	"RagX/internal/config"
+	"RagX/internal/logger"
+	"RagX/internal/types"
+	"RagX/internal/types/interfaces"
 )
 
 // PluginSearch implements search functionality for chat pipeline

@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"time"
 
-	"rag-core/internal/types/interfaces"
+	"RagX/internal/types/interfaces"
 )
 
 // 流管理器类型

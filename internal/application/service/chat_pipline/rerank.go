@@ -7,10 +7,10 @@ import (
 	"math"
 	"strings"
 
-	"rag-core/internal/logger"
-	"rag-core/internal/models/rerank"
-	"rag-core/internal/types"
-	"rag-core/internal/types/interfaces"
+	"RagX/internal/logger"
+	"RagX/internal/models/rerank"
+	"RagX/internal/types"
+	"RagX/internal/types/interfaces"
 )
 
 // PluginRerank implements reranking functionality for chat pipeline

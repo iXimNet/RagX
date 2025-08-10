@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"rag-core/internal/tracing"
-	"rag-core/internal/types"
+	"RagX/internal/tracing"
+	"RagX/internal/types"
 	"go.opentelemetry.io/otel/attribute"
 )
 

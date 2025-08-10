@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"rag-core/internal/types/interfaces"
+	"RagX/internal/types/interfaces"
 	"github.com/google/uuid"
 	"github.com/tencentyun/cos-go-sdk-v5"
 )

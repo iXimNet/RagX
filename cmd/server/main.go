@@ -14,12 +14,12 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"rag-core/internal/application/service"
-	"rag-core/internal/config"
-	"rag-core/internal/container"
-	"rag-core/internal/runtime"
-	"rag-core/internal/tracing"
-	"rag-core/internal/types/interfaces"
+	"RagX/internal/application/service"
+	"RagX/internal/config"
+	"RagX/internal/container"
+	"RagX/internal/runtime"
+	"RagX/internal/tracing"
+	"RagX/internal/types/interfaces"
 )
 
 func main() {

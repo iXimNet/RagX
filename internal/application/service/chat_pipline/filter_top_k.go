@@ -3,8 +3,8 @@ package chatpipline
 import (
 	"context"
 
-	"rag-core/internal/logger"
-	"rag-core/internal/types"
+	"RagX/internal/logger"
+	"RagX/internal/types"
 )
 
 // PluginFilterTopK is a plugin that filters search results to keep only the top K items

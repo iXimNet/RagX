@@ -3,9 +3,9 @@ package chatpipline
 import (
 	"context"
 
-	"rag-core/internal/logger"
-	"rag-core/internal/types"
-	"rag-core/internal/types/interfaces"
+	"RagX/internal/logger"
+	"RagX/internal/types"
+	"RagX/internal/types/interfaces"
 )
 
 // PluginChatCompletionStream implements streaming chat completion functionality

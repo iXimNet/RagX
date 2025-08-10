@@ -7,10 +7,10 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.uber.org/dig"
 
-	"rag-core/internal/config"
-	"rag-core/internal/handler"
-	"rag-core/internal/middleware"
-	"rag-core/internal/types/interfaces"
+	"RagX/internal/config"
+	"RagX/internal/handler"
+	"RagX/internal/middleware"
+	"RagX/internal/types/interfaces"
 )
 
 // RouterParams 路由参数

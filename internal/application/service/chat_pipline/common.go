@@ -3,10 +3,10 @@ package chatpipline
 import (
 	"context"
 
-	"rag-core/internal/logger"
-	"rag-core/internal/models/chat"
-	"rag-core/internal/types"
-	"rag-core/internal/types/interfaces"
+	"RagX/internal/logger"
+	"RagX/internal/models/chat"
+	"RagX/internal/types"
+	"RagX/internal/types/interfaces"
 )
 
 // prepareChatModel shared logic to prepare chat model and options

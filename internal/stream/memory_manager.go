@@ -5,8 +5,8 @@ import (
 	"sync"
 	"time"
 
-	"rag-core/internal/types"
-	"rag-core/internal/types/interfaces"
+	"RagX/internal/types"
+	"RagX/internal/types/interfaces"
 )
 
 // 内存流信息

@@ -7,16 +7,16 @@ PYTHON_OUT="src/proto"
 GO_OUT="src/proto"
 
 # 生成Python代码
-python -m grpc_tools.protoc -I${PROTO_DIR} \
+python3 -m grpc_tools.protoc -I${PROTO_DIR} \
     --python_out=${PYTHON_OUT} \
     --grpc_python_out=${PYTHON_OUT} \
     ${PROTO_DIR}/docreader.proto
 
 # 生成Go代码
-protoc -I${PROTO_DIR} --go_out=${GO_OUT} \
-    --go_opt=paths=source_relative \
-    --go-grpc_out=${GO_OUT} \
-    --go-grpc_opt=paths=source_relative \
+protoc -I${PROTO_DIR} --go_out=../../.. \
+    --go_opt=Mdocreader.proto=RagX/services/docreader/src/proto \
+    --go-grpc_out=../../.. \
+    --go-grpc_opt=Mdocreader.proto=RagX/services/docreader/src/proto \
     ${PROTO_DIR}/docreader.proto
 
 # 修复Python导入问题（MacOS兼容版本）

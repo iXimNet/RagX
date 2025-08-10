@@ -5,8 +5,8 @@ import (
 	"log"
 	"sync"
 
-	"rag-core/internal/types"
-	"rag-core/internal/types/interfaces"
+	"RagX/internal/types"
+	"RagX/internal/types/interfaces"
 )
 
 // ResourceCleaner is a resource cleaner that can be used to clean up resources

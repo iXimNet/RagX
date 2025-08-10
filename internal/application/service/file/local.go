@@ -9,8 +9,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"rag-core/internal/logger"
-	"rag-core/internal/types/interfaces"
+	"RagX/internal/logger"
+	"RagX/internal/types/interfaces"
 )
 
 // localFileService implements the FileService interface for local file system storage

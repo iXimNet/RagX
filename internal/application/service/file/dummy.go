@@ -6,7 +6,7 @@ import (
 	"io"
 	"mime/multipart"
 
-	"rag-core/internal/types/interfaces"
+	"RagX/internal/types/interfaces"
 	"github.com/google/uuid"
 )
 

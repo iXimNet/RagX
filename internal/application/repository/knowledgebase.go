@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 
-	"rag-core/internal/types"
-	"rag-core/internal/types/interfaces"
+	"RagX/internal/types"
+	"RagX/internal/types/interfaces"
 	"gorm.io/gorm"
 )
 
