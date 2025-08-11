@@ -6,7 +6,6 @@ import (
 	"sort"
 
 	"RagX/internal/logger"
-	"RagX/internal/types"
 )
 
 // PluginMerge handles merging of search result chunks
@@ -20,19 +19,33 @@ func NewPluginMerge(eventManager *EventManager) *PluginMerge {
 }
 
 // ActivationEvents returns the event types this plugin handles
-func (p *PluginMerge) ActivationEvents() []types.EventType {
-	return []types.EventType{types.CHUNK_MERGE}
+func (p *PluginMerge) ActivationEvents() []EventType {
+	return []EventType{EventMerge}
 }
 
 // OnEvent processes the CHUNK_MERGE event to merge search result chunks
 func (p *PluginMerge) OnEvent(ctx context.Context,
-	eventType types.EventType, chatManage *types.ChatManage, next func() *PluginError,
+	eventType EventType, chatManage *ChatManage, next func() *PluginError,
 ) *PluginError {
 	logger.Info(ctx, "Starting chunk merge process")
 
 	// Use rerank results if available, fallback to search results
-	searchResult := chatManage.RerankResult
-	if len(searchResult) == 0 {
+	var searchResult []*SearchResult
+	if len(chatManage.RerankResult) > 0 {
+		for _, r := range chatManage.RerankResult {
+			searchResult = append(searchResult, &SearchResult{
+				Score:       r.Score,
+				Content:     r.Content,
+				ImageInfo:   r.ImageInfo,
+				KnowledgeID: r.KnowledgeID,
+				StartAt:     r.StartAt,
+				EndAt:       r.EndAt,
+				ChunkType:   r.ChunkType,
+				ID:          r.ID,
+				SubChunkID:  r.SubChunkID,
+			})
+		}
+	} else {
 		logger.Info(ctx, "No rerank results available, using search results")
 		searchResult = chatManage.SearchResult
 	}
@@ -45,14 +58,14 @@ func (p *PluginMerge) OnEvent(ctx context.Context,
 	}
 
 	// Group chunks by their knowledge source ID
-	knowledgeGroup := make(map[string][]*types.SearchResult)
+	knowledgeGroup := make(map[string][]*SearchResult)
 	for _, chunk := range searchResult {
 		knowledgeGroup[chunk.KnowledgeID] = append(knowledgeGroup[chunk.KnowledgeID], chunk)
 	}
 
 	logger.Infof(ctx, "Grouped chunks by knowledge ID, %d knowledge sources", len(knowledgeGroup))
 
-	mergedChunks := []*types.SearchResult{}
+	mergedChunks := []*SearchResult{}
 	// Process each knowledge source separately
 	for knowledgeID, chunks := range knowledgeGroup {
 		logger.Infof(ctx, "Processing knowledge ID: %s with %d chunks", knowledgeID, len(chunks))
@@ -66,8 +79,8 @@ func (p *PluginMerge) OnEvent(ctx context.Context,
 		})
 
 		// Merge overlapping or adjacent chunks
-		knowledgeMergedChunks := []*types.SearchResult{}
-		if chunks[0].ChunkType == types.ChunkTypeSummary {
+		knowledgeMergedChunks := []*SearchResult{}
+		if chunks[0].ChunkType == "summary" {
 			knowledgeMergedChunks = append(knowledgeMergedChunks, chunks[0])
 			// skip the first chunk if it is summary chunk
 			// This is to avoid merging the summary chunk with the first content chunk
@@ -113,18 +126,27 @@ func (p *PluginMerge) OnEvent(ctx context.Context,
 
 	logger.Infof(ctx, "Final merged result: %d chunks, sorted by score", len(mergedChunks))
 
-	chatManage.MergeResult = mergedChunks
+	var mergeResult []*MergeResult
+	for _, m := range mergedChunks {
+		mergeResult = append(mergeResult, &MergeResult{
+			Score:     m.Score,
+			Content:   m.Content,
+			ImageInfo: m.ImageInfo,
+		})
+	}
+
+	chatManage.MergeResult = mergeResult
 	return next()
 }
 
 // mergeImageInfo 合并两个chunk的ImageInfo
-func mergeImageInfo(ctx context.Context, target *types.SearchResult, source *types.SearchResult) error {
+func mergeImageInfo(ctx context.Context, target *SearchResult, source *SearchResult) error {
 	// 如果source没有ImageInfo，不需要合并
 	if source.ImageInfo == "" {
 		return nil
 	}
 
-	var sourceImageInfos []types.ImageInfo
+	var sourceImageInfos []ImageInfo
 	if err := json.Unmarshal([]byte(source.ImageInfo), &sourceImageInfos); err != nil {
 		logger.Warnf(ctx, "Failed to unmarshal source ImageInfo: %v", err)
 		return err
@@ -136,7 +158,7 @@ func mergeImageInfo(ctx context.Context, target *types.SearchResult, source *typ
 	}
 
 	// 处理target的ImageInfo
-	var targetImageInfos []types.ImageInfo
+	var targetImageInfos []ImageInfo
 	if target.ImageInfo != "" {
 		if err := json.Unmarshal([]byte(target.ImageInfo), &targetImageInfos); err != nil {
 			logger.Warnf(ctx, "Failed to unmarshal target ImageInfo: %v", err)
@@ -151,7 +173,7 @@ func mergeImageInfo(ctx context.Context, target *types.SearchResult, source *typ
 
 	// 去重
 	uniqueMap := make(map[string]bool)
-	uniqueImageInfos := make([]types.ImageInfo, 0, len(targetImageInfos))
+	uniqueImageInfos := make([]ImageInfo, 0, len(targetImageInfos))
 
 	for _, imgInfo := range targetImageInfos {
 		// 使用URL作为唯一标识

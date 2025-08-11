@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"RagX/internal/logger"
-	"RagX/internal/types"
 )
 
 // PluginIntoChatMessage handles the transformation of search results into chat messages
@@ -25,13 +24,13 @@ func NewPluginIntoChatMessage(eventManager *EventManager) *PluginIntoChatMessage
 }
 
 // ActivationEvents returns the event types this plugin handles
-func (p *PluginIntoChatMessage) ActivationEvents() []types.EventType {
-	return []types.EventType{types.INTO_CHAT_MESSAGE}
+func (p *PluginIntoChatMessage) ActivationEvents() []EventType {
+	return []EventType{EventIntoChatMessage}
 }
 
 // OnEvent processes the INTO_CHAT_MESSAGE event to format chat message content
 func (p *PluginIntoChatMessage) OnEvent(ctx context.Context,
-	eventType types.EventType, chatManage *types.ChatManage, next func() *PluginError,
+	eventType EventType, chatManage *ChatManage, next func() *PluginError,
 ) *PluginError {
 	// Extract content from merge results
 	passages := make([]string, len(chatManage.MergeResult))
@@ -41,7 +40,7 @@ func (p *PluginIntoChatMessage) OnEvent(ctx context.Context,
 	}
 
 	// Parse the context template
-	tmpl, err := template.New("searchContent").Parse(chatManage.SummaryConfig.ContextTemplate)
+	tmpl, err := template.New("searchContent").Parse(chatManage.SystemMessage)
 	if err != nil {
 		return ErrTemplateParse.WithError(err)
 	}
@@ -67,7 +66,7 @@ func (p *PluginIntoChatMessage) OnEvent(ctx context.Context,
 }
 
 // getEnrichedPassageForChat 合并Content和ImageInfo的文本内容，为聊天消息准备
-func getEnrichedPassageForChat(ctx context.Context, result *types.SearchResult) string {
+func getEnrichedPassageForChat(ctx context.Context, result *MergeResult) string {
 	// 如果没有图片信息，直接返回内容
 	if result.Content == "" && result.ImageInfo == "" {
 		return ""
@@ -88,7 +87,7 @@ var markdownImageRegex = regexp.MustCompile(`!\[([^\]]*)\]\(([^)]+)\)`)
 // enrichContentWithImageInfo 将图片信息与文本内容合并
 func enrichContentWithImageInfo(ctx context.Context, content string, imageInfoJSON string) string {
 	// 解析ImageInfo
-	var imageInfos []types.ImageInfo
+	var imageInfos []ImageInfo
 	err := json.Unmarshal([]byte(imageInfoJSON), &imageInfos)
 	if err != nil {
 		logger.Warnf(ctx, "Failed to parse ImageInfo: %v, using content only", err)
@@ -100,7 +99,7 @@ func enrichContentWithImageInfo(ctx context.Context, content string, imageInfoJS
 	}
 
 	// 创建图片URL到信息的映射
-	imageInfoMap := make(map[string]*types.ImageInfo)
+	imageInfoMap := make(map[string]*ImageInfo)
 	for i := range imageInfos {
 		if imageInfos[i].URL != "" {
 			imageInfoMap[imageInfos[i].URL] = &imageInfos[i]

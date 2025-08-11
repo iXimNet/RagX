@@ -9,8 +9,8 @@ import (
 	"path/filepath"
 	"time"
 
+	"RagX/internal/application/service"
 	"RagX/internal/logger"
-	"RagX/internal/types/interfaces"
 )
 
 // localFileService implements the FileService interface for local file system storage
@@ -19,7 +19,7 @@ type localFileService struct {
 }
 
 // NewLocalFileService creates a new local file service instance
-func NewLocalFileService(baseDir string) interfaces.FileService {
+func NewLocalFileService(baseDir string) service.FileService {
 	return &localFileService{
 		baseDir: baseDir,
 	}

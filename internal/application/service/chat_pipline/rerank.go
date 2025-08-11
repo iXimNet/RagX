@@ -8,18 +8,15 @@ import (
 	"strings"
 
 	"RagX/internal/logger"
-	"RagX/internal/models/rerank"
-	"RagX/internal/types"
-	"RagX/internal/types/interfaces"
 )
 
 // PluginRerank implements reranking functionality for chat pipeline
 type PluginRerank struct {
-	modelService interfaces.ModelService // Service to access rerank models
+	modelService ModelService // Service to access rerank models
 }
 
 // NewPluginRerank creates a new rerank plugin instance
-func NewPluginRerank(eventManager *EventManager, modelService interfaces.ModelService) *PluginRerank {
+func NewPluginRerank(eventManager *EventManager, modelService ModelService) *PluginRerank {
 	res := &PluginRerank{
 		modelService: modelService,
 	}
@@ -28,29 +25,29 @@ func NewPluginRerank(eventManager *EventManager, modelService interfaces.ModelSe
 }
 
 // ActivationEvents returns the event types this plugin handles
-func (p *PluginRerank) ActivationEvents() []types.EventType {
-	return []types.EventType{types.CHUNK_RERANK}
+func (p *PluginRerank) ActivationEvents() []EventType {
+	return []EventType{EventRerank}
 }
 
 // OnEvent handles reranking events in the chat pipeline
 func (p *PluginRerank) OnEvent(ctx context.Context,
-	eventType types.EventType, chatManage *types.ChatManage, next func() *PluginError,
+	eventType EventType, chatManage *ChatManage, next func() *PluginError,
 ) *PluginError {
 	logger.Info(ctx, "Starting reranking process")
-	logger.Infof(ctx, "Getting rerank model, model ID: %s", chatManage.RerankModelID)
+	logger.Infof(ctx, "Getting rerank model, model ID: %s", chatManage.ModelID)
 	if len(chatManage.SearchResult) == 0 {
 		logger.Infof(ctx, "No search result, skip reranking")
 		return next()
 	}
-	if chatManage.RerankModelID == "" {
+	if chatManage.ModelID == "" {
 		logger.Warn(ctx, "Rerank model ID is empty, skipping reranking")
 		return next()
 	}
 
 	// Get rerank model from service
-	rerankModel, err := p.modelService.GetRerankModel(ctx, chatManage.RerankModelID)
+	rerankModel, err := p.modelService.GetRerankModel(ctx, chatManage.ModelID)
 	if err != nil {
-		logger.Errorf(ctx, "Failed to get rerank model: %v, rerank model ID: %s", err, chatManage.RerankModelID)
+		logger.Errorf(ctx, "Failed to get rerank model: %v, rerank model ID: %s", err, chatManage.ModelID)
 		return ErrGetRerankModel.WithError(err)
 	}
 
@@ -64,7 +61,7 @@ func (p *PluginRerank) OnEvent(ctx context.Context,
 	}
 
 	// Try reranking with different query variants in priority order
-	rerankResp := p.rerank(ctx, chatManage, rerankModel, chatManage.RewriteQuery, passages)
+	rerankResp := p.rerank(ctx, chatManage, rerankModel, chatManage.Query, passages)
 	if len(rerankResp) == 0 {
 		rerankResp = p.rerank(ctx, chatManage, rerankModel, chatManage.ProcessedQuery, passages)
 		if len(rerankResp) == 0 {
@@ -74,10 +71,20 @@ func (p *PluginRerank) OnEvent(ctx context.Context,
 
 	// Update search results with reranked scores
 	logger.Infof(ctx, "Filtered rerank results, original: %d, filtered: %d", len(rerankResp), len(rerankResp))
-	result := []*types.SearchResult{}
+	var result []*RerankResult
 	for _, rr := range rerankResp {
-		chatManage.SearchResult[rr.Index].Score = rr.RelevanceScore
-		result = append(result, chatManage.SearchResult[rr.Index])
+		searchResult := chatManage.SearchResult[rr.Index]
+		result = append(result, &RerankResult{
+			Score:       rr.RelevanceScore,
+			Content:     searchResult.Content,
+			ImageInfo:   searchResult.ImageInfo,
+			KnowledgeID: searchResult.KnowledgeID,
+			StartAt:     searchResult.StartAt,
+			EndAt:       searchResult.EndAt,
+			ChunkType:   searchResult.ChunkType,
+			ID:          searchResult.ID,
+			SubChunkID:  searchResult.SubChunkID,
+		})
 	}
 	chatManage.RerankResult = result
 
@@ -92,8 +99,8 @@ func (p *PluginRerank) OnEvent(ctx context.Context,
 
 // rerank performs the actual reranking operation with given query and passages
 func (p *PluginRerank) rerank(ctx context.Context,
-	chatManage *types.ChatManage, rerankModel rerank.Reranker, query string, passages []string,
-) []rerank.RankResult {
+	chatManage *ChatManage, rerankModel Reranker, query string, passages []string,
+) []RankResult {
 	logger.Infof(ctx, "Executing reranking with query: %s, passage count: %d", query, len(passages))
 	rerankResp, err := rerankModel.Rerank(ctx, query, passages)
 	if err != nil {
@@ -102,7 +109,7 @@ func (p *PluginRerank) rerank(ctx context.Context,
 	}
 
 	// Log top scores for debugging
-	logger.Infof(ctx, "Reranking completed, filtering results with threshold: %f", chatManage.RerankThreshold)
+	logger.Infof(ctx, "Reranking completed, filtering results with threshold: %d", chatManage.RerankTopK)
 	for i := range min(3, len(rerankResp)) {
 		logger.Infof(ctx, "Top %d score of rerankResp: %f, passages: %s, index: %d",
 			i+1, rerankResp[i].RelevanceScore, rerankResp[i].Document.Text, rerankResp[i].Index,
@@ -110,14 +117,14 @@ func (p *PluginRerank) rerank(ctx context.Context,
 	}
 
 	// Filter results based on threshold with special handling for history matches
-	rankFilter := []rerank.RankResult{}
+	var rankFilter []RankResult
 	for _, result := range rerankResp {
-		th := chatManage.RerankThreshold
-		matchType := chatManage.SearchResult[result.Index].MatchType
-		if matchType == types.MatchTypeHistory {
-			th = math.Max(th-0.1, 0.5) // Lower threshold for history matches
+		th := chatManage.RerankTopK
+		matchType := chatManage.SearchResult[result.Index].ChunkType
+		if matchType == "history" {
+			th = int(math.Max(float64(th-1), 0.5)) // Lower threshold for history matches
 		}
-		if result.RelevanceScore > th {
+		if result.RelevanceScore > float64(th) {
 			rankFilter = append(rankFilter, result)
 		}
 	}
@@ -125,13 +132,13 @@ func (p *PluginRerank) rerank(ctx context.Context,
 }
 
 // getEnrichedPassage 合并Content和ImageInfo的文本内容
-func getEnrichedPassage(ctx context.Context, result *types.SearchResult) string {
+func getEnrichedPassage(ctx context.Context, result *SearchResult) string {
 	if result.ImageInfo == "" {
 		return result.Content
 	}
 
 	// 解析ImageInfo
-	var imageInfos []types.ImageInfo
+	var imageInfos []ImageInfo
 	err := json.Unmarshal([]byte(result.ImageInfo), &imageInfos)
 	if err != nil {
 		logger.Warnf(ctx, "Failed to parse ImageInfo: %v, using content only", err)

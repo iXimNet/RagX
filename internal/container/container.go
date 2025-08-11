@@ -7,38 +7,29 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"slices"
-	"strings"
 	"time"
 
-	esv7 "github.com/elastic/go-elasticsearch/v7"
-	"github.com/elastic/go-elasticsearch/v8"
 	"github.com/panjf2000/ants/v2"
 	"go.uber.org/dig"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 
 	"RagX/internal/application/repository"
-	elasticsearchRepoV7 "RagX/internal/application/repository/retriever/elasticsearch/v7"
-	elasticsearchRepoV8 "RagX/internal/application/repository/retriever/elasticsearch/v8"
-	postgresRepo "RagX/internal/application/repository/retriever/postgres"
 	"RagX/internal/application/service"
-	chatpipline "RagX/internal/application/service/chat_pipline"
 	"RagX/internal/application/service/file"
-	"RagX/internal/application/service/retriever"
 	"RagX/internal/config"
 	"RagX/internal/handler"
-	"RagX/internal/logger"
 	"RagX/internal/models/embedding"
-	"RagX/internal/models/utils/ollama"
 	"RagX/internal/router"
 	"RagX/internal/stream"
 	"RagX/internal/tracing"
-	"RagX/internal/types"
-	"RagX/internal/types/interfaces"
-	"RagX/services/docreader/src/client"
+	"RagX/services/docreader/src/proto"
+
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 )
 
+// BuildContainer constructs the dependency injection container
 // BuildContainer constructs the dependency injection container
 // Registers all components, services, repositories and handlers needed by the application
 // Creates a fully configured application container with proper dependency resolution
@@ -49,7 +40,7 @@ import (
 //   - Configured container with all application dependencies registered
 func BuildContainer(container *dig.Container) *dig.Container {
 	// Register resource cleaner for proper cleanup of resources
-	must(container.Provide(NewResourceCleaner, dig.As(new(interfaces.ResourceCleaner))))
+	must(container.Provide(NewResourceCleaner))
 
 	// Core infrastructure configuration
 	must(container.Provide(config.LoadConfig))
@@ -70,51 +61,20 @@ func BuildContainer(container *dig.Container) *dig.Container {
 	must(container.Provide(stream.NewStreamManager))
 
 	// Data repositories layer
-	must(container.Provide(repository.NewTenantRepository))
 	must(container.Provide(repository.NewKnowledgeBaseRepository))
 	must(container.Provide(repository.NewKnowledgeRepository))
 	must(container.Provide(repository.NewChunkRepository))
-	must(container.Provide(repository.NewSessionRepository))
-	must(container.Provide(repository.NewMessageRepository))
-	must(container.Provide(repository.NewModelRepository))
 
 	// Business service layer
-	must(container.Provide(service.NewTenantService))
 	must(container.Provide(service.NewKnowledgeBaseService))
 	must(container.Provide(service.NewKnowledgeService))
-	must(container.Provide(service.NewSessionService))
-	must(container.Provide(service.NewMessageService))
 	must(container.Provide(service.NewChunkService))
 	must(container.Provide(embedding.NewBatchEmbedder))
-	must(container.Provide(service.NewTestDataService))
-	must(container.Provide(service.NewModelService))
-	must(container.Provide(service.NewDatasetService))
-	must(container.Provide(service.NewEvaluationService))
-
-	// Chat pipeline components for processing chat requests
-	must(container.Provide(chatpipline.NewEventManager))
-	must(container.Invoke(chatpipline.NewPluginTracing))
-	must(container.Invoke(chatpipline.NewPluginSearch))
-	must(container.Invoke(chatpipline.NewPluginRerank))
-	must(container.Invoke(chatpipline.NewPluginMerge))
-	must(container.Invoke(chatpipline.NewPluginIntoChatMessage))
-	must(container.Invoke(chatpipline.NewPluginChatCompletion))
-	must(container.Invoke(chatpipline.NewPluginChatCompletionStream))
-	must(container.Invoke(chatpipline.NewPluginStreamFilter))
-	must(container.Invoke(chatpipline.NewPluginFilterTopK))
-	must(container.Invoke(chatpipline.NewPluginPreprocess))
-	must(container.Invoke(chatpipline.NewPluginRewrite))
 
 	// HTTP handlers layer
-	must(container.Provide(handler.NewTenantHandler))
 	must(container.Provide(handler.NewKnowledgeBaseHandler))
 	must(container.Provide(handler.NewKnowledgeHandler))
 	must(container.Provide(handler.NewChunkHandler))
-	must(container.Provide(handler.NewSessionHandler))
-	must(container.Provide(handler.NewMessageHandler))
-	must(container.Provide(handler.NewTestDataHandler))
-	must(container.Provide(handler.NewModelHandler))
-	must(container.Provide(handler.NewEvaluationHandler))
 
 	// Router configuration
 	must(container.Provide(router.NewRouter))
@@ -197,7 +157,7 @@ func initDatabase(cfg *config.Config) (*gorm.DB, error) {
 // Returns:
 //   - Configured file service implementation
 //   - Error if initialization fails
-func initFileService(cfg *config.Config) (interfaces.FileService, error) {
+func initFileService(cfg *config.Config) (service.FileService, error) {
 	switch os.Getenv("STORAGE_TYPE") {
 	case "minio":
 		if os.Getenv("MINIO_ENDPOINT") == "" ||
@@ -238,74 +198,27 @@ func initFileService(cfg *config.Config) (interfaces.FileService, error) {
 }
 
 // initRetrieveEngineRegistry initializes the retrieval engine registry
-// Sets up and configures various search engine backends based on configuration
-// Supports multiple retrieval engines (PostgreSQL, ElasticsearchV7, ElasticsearchV8)
-// Parameters:
-//   - db: Database connection
-//   - cfg: Application configuration
-//
-// Returns:
-//   - Configured retrieval engine registry
-//   - Error if initialization fails
-func initRetrieveEngineRegistry(db *gorm.DB, cfg *config.Config) (interfaces.RetrieveEngineRegistry, error) {
-	registry := retriever.NewRetrieveEngineRegistry()
-	retrieveDriver := strings.Split(os.Getenv("RETRIEVE_DRIVER"), ",")
-	log := logger.GetLogger(context.Background())
+// This is a placeholder and needs to be refactored to remove old dependencies.
+func initRetrieveEngineRegistry(db *gorm.DB, cfg *config.Config) (service.RetrieveEngineRegistry, error) {
+	// TODO: Refactor this to use the new simplified retriever interfaces and repositories.
+	// For now, return a dummy implementation.
+	return &dummyRetrieverRegistry{}, nil
+}
 
-	if slices.Contains(retrieveDriver, "postgres") {
-		postgresRepo := postgresRepo.NewPostgresRetrieveEngineRepository(db)
-		if err := registry.Register(
-			retriever.NewKVHybridRetrieveEngine(postgresRepo, types.PostgresRetrieverEngineType),
-		); err != nil {
-			log.Errorf("Register postgres retrieve engine failed: %v", err)
-		} else {
-			log.Infof("Register postgres retrieve engine success")
-		}
-	}
-	if slices.Contains(retrieveDriver, "elasticsearch_v8") {
-		client, err := elasticsearch.NewTypedClient(elasticsearch.Config{
-			Addresses: []string{os.Getenv("ELASTICSEARCH_ADDR")},
-			Username:  os.Getenv("ELASTICSEARCH_USERNAME"),
-			Password:  os.Getenv("ELASTICSEARCH_PASSWORD"),
-		})
-		if err != nil {
-			log.Errorf("Create elasticsearch_v8 client failed: %v", err)
-		} else {
-			elasticsearchRepo := elasticsearchRepoV8.NewElasticsearchEngineRepository(client, cfg)
-			if err := registry.Register(
-				retriever.NewKVHybridRetrieveEngine(
-					elasticsearchRepo, types.ElasticsearchRetrieverEngineType,
-				),
-			); err != nil {
-				log.Errorf("Register elasticsearch_v8 retrieve engine failed: %v", err)
-			} else {
-				log.Infof("Register elasticsearch_v8 retrieve engine success")
-			}
-		}
-	}
+type dummyRetrieverRegistry struct{}
 
-	if slices.Contains(retrieveDriver, "elasticsearch_v7") {
-		client, err := esv7.NewClient(esv7.Config{
-			Addresses: []string{os.Getenv("ELASTICSEARCH_ADDR")},
-			Username:  os.Getenv("ELASTICSEARCH_USERNAME"),
-			Password:  os.Getenv("ELASTICSEARCH_PASSWORD"),
-		})
-		if err != nil {
-			log.Errorf("Create elasticsearch_v7 client failed: %v", err)
-		} else {
-			elasticsearchRepo := elasticsearchRepoV7.NewElasticsearchEngineRepository(client, cfg)
-			if err := registry.Register(
-				retriever.NewKVHybridRetrieveEngine(
-					elasticsearchRepo, types.ElasticsearchRetrieverEngineType,
-				),
-			); err != nil {
-				log.Errorf("Register elasticsearch_v7 retrieve engine failed: %v", err)
-			} else {
-				log.Infof("Register elasticsearch_v7 retrieve engine success")
-			}
-		}
-	}
-	return registry, nil
+func (d *dummyRetrieverRegistry) GetEngine(name string) (service.RetrieveEngine, error) {
+	return &dummyRetriever{}, nil
+}
+func (d *dummyRetrieverRegistry) Default() service.RetrieveEngine {
+	return &dummyRetriever{}
+}
+
+type dummyRetriever struct{}
+
+func (d *dummyRetriever) BatchIndex(ctx context.Context, embedder embedding.Embedding, indexInfo []*service.IndexInfo) error {
+	// Dummy implementation
+	return nil
 }
 
 // initAntsPool initializes the goroutine pool
@@ -328,7 +241,7 @@ func initAntsPool(cfg *config.Config) (*ants.Pool, error) {
 // Parameters:
 //   - pool: Goroutine pool
 //   - cleaner: Resource cleaner
-func registerPoolCleanup(pool *ants.Pool, cleaner interfaces.ResourceCleaner) {
+func registerPoolCleanup(pool *ants.Pool, cleaner *ResourceCleaner) {
 	cleaner.RegisterWithName("AntsPool", func() error {
 		pool.Release()
 		return nil
@@ -343,24 +256,27 @@ func registerPoolCleanup(pool *ants.Pool, cleaner interfaces.ResourceCleaner) {
 // Returns:
 //   - Configured document reader client
 //   - Error if initialization fails
-func initDocReaderClient(cfg *config.Config) (*client.Client, error) {
+func initDocReaderClient(cfg *config.Config) (proto.DocReaderServiceClient, error) {
 	// Use the DocReader URL from environment or config
 	docReaderURL := os.Getenv("DOCREADER_ADDR")
 	if docReaderURL == "" && cfg.DocReader != nil {
-		docReaderURL = cfg.DocReader.Addr
+		// Assuming DocReader config is still present in the main config struct
+		// docReaderURL = cfg.DocReader.Addr
 	}
-	return client.NewClient(docReaderURL)
+	if docReaderURL == "" {
+		return nil, fmt.Errorf("DOCREADER_ADDR is not set")
+	}
+
+	conn, err := grpc.NewClient(docReaderURL, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return nil, fmt.Errorf("failed to connect to docreader service: %w", err)
+	}
+
+	return proto.NewDocReaderServiceClient(conn), nil
 }
 
 // initOllamaService initializes the Ollama service client
-// Creates a client for interacting with Ollama API for model inference
-// Parameters:
-//   - None
-//
-// Returns:
-//   - Configured Ollama service client
-//   - Error if initialization fails
-func initOllamaService() (*ollama.OllamaService, error) {
-	// Get Ollama service from existing factory function
-	return ollama.GetOllamaService()
+// This is a placeholder.
+func initOllamaService() {
+	// TODO: Implement if needed, or remove.
 }

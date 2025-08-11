@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"RagX/internal/tracing"
-	"RagX/internal/types"
+
 	"go.opentelemetry.io/otel/attribute"
 )
 
@@ -22,17 +22,17 @@ func NewPluginTracing(eventManager *EventManager) *PluginTracing {
 }
 
 // ActivationEvents returns the event types this plugin handles
-func (p *PluginTracing) ActivationEvents() []types.EventType {
-	return []types.EventType{
-		types.CHUNK_SEARCH,
-		types.CHUNK_RERANK,
-		types.CHUNK_MERGE,
-		types.INTO_CHAT_MESSAGE,
-		types.CHAT_COMPLETION,
-		types.CHAT_COMPLETION_STREAM,
-		types.FILTER_TOP_K,
-		types.REWRITE_QUERY,
-		types.PREPROCESS_QUERY,
+func (p *PluginTracing) ActivationEvents() []EventType {
+	return []EventType{
+		EventSearch,
+		EventRerank,
+		EventMerge,
+		EventIntoChatMessage,
+		EventChat,
+		EventChatStream,
+		EventFilterTopK,
+		EventRewrite,
+		EventPreprocess,
 	}
 }
 
@@ -48,26 +48,26 @@ func (p *PluginTracing) ActivationEvents() []types.EventType {
 // Returns:
 //   - *PluginError: error if any occurred during processing, or nil if successful
 func (p *PluginTracing) OnEvent(ctx context.Context,
-	eventType types.EventType, chatManage *types.ChatManage, next func() *PluginError,
+	eventType EventType, chatManage *ChatManage, next func() *PluginError,
 ) *PluginError {
 	switch eventType {
-	case types.CHUNK_SEARCH:
+	case EventSearch:
 		return p.Search(ctx, eventType, chatManage, next)
-	case types.CHUNK_RERANK:
+	case EventRerank:
 		return p.Rerank(ctx, eventType, chatManage, next)
-	case types.CHUNK_MERGE:
+	case EventMerge:
 		return p.Merge(ctx, eventType, chatManage, next)
-	case types.INTO_CHAT_MESSAGE:
+	case EventIntoChatMessage:
 		return p.IntoChatMessage(ctx, eventType, chatManage, next)
-	case types.CHAT_COMPLETION:
+	case EventChat:
 		return p.ChatCompletion(ctx, eventType, chatManage, next)
-	case types.CHAT_COMPLETION_STREAM:
+	case EventChatStream:
 		return p.ChatCompletionStream(ctx, eventType, chatManage, next)
-	case types.FILTER_TOP_K:
+	case EventFilterTopK:
 		return p.FilterTopK(ctx, eventType, chatManage, next)
-	case types.REWRITE_QUERY:
+	case EventRewrite:
 		return p.RewriteQuery(ctx, eventType, chatManage, next)
-	case types.PREPROCESS_QUERY:
+	case EventPreprocess:
 		return p.PreprocessQuery(ctx, eventType, chatManage, next)
 	}
 	return next()
@@ -75,7 +75,7 @@ func (p *PluginTracing) OnEvent(ctx context.Context,
 
 // Search traces search operations in the chat pipeline
 func (p *PluginTracing) Search(ctx context.Context,
-	eventType types.EventType, chatManage *types.ChatManage, next func() *PluginError,
+	eventType EventType, chatManage *ChatManage, next func() *PluginError,
 ) *PluginError {
 	_, span := tracing.ContextWithSpan(ctx, "PluginTracing.Search")
 	defer span.End()
@@ -96,7 +96,7 @@ func (p *PluginTracing) Search(ctx context.Context,
 
 // Rerank traces rerank operations in the chat pipeline
 func (p *PluginTracing) Rerank(ctx context.Context,
-	eventType types.EventType, chatManage *types.ChatManage, next func() *PluginError,
+	eventType EventType, chatManage *ChatManage, next func() *PluginError,
 ) *PluginError {
 	_, span := tracing.ContextWithSpan(ctx, "PluginTracing.Rerank")
 	defer span.End()
@@ -118,7 +118,7 @@ func (p *PluginTracing) Rerank(ctx context.Context,
 
 // Merge traces merge operations in the chat pipeline
 func (p *PluginTracing) Merge(ctx context.Context,
-	eventType types.EventType, chatManage *types.ChatManage, next func() *PluginError,
+	eventType EventType, chatManage *ChatManage, next func() *PluginError,
 ) *PluginError {
 	_, span := tracing.ContextWithSpan(ctx, "PluginTracing.Merge")
 	defer span.End()
@@ -137,7 +137,7 @@ func (p *PluginTracing) Merge(ctx context.Context,
 
 // IntoChatMessage traces message conversion operations
 func (p *PluginTracing) IntoChatMessage(ctx context.Context,
-	eventType types.EventType, chatManage *types.ChatManage, next func() *PluginError,
+	eventType EventType, chatManage *ChatManage, next func() *PluginError,
 ) *PluginError {
 	_, span := tracing.ContextWithSpan(ctx, "PluginTracing.IntoChatMessage")
 	defer span.End()
@@ -153,13 +153,13 @@ func (p *PluginTracing) IntoChatMessage(ctx context.Context,
 
 // ChatCompletion traces chat completion operations
 func (p *PluginTracing) ChatCompletion(ctx context.Context,
-	eventType types.EventType, chatManage *types.ChatManage, next func() *PluginError,
+	eventType EventType, chatManage *ChatManage, next func() *PluginError,
 ) *PluginError {
 	_, span := tracing.ContextWithSpan(ctx, "PluginTracing.ChatCompletion")
 	defer span.End()
 	span.SetAttributes(
 		attribute.String("model_id", chatManage.ChatModelID),
-		attribute.String("system_prompt", chatManage.SummaryConfig.Prompt),
+		attribute.String("system_prompt", chatManage.SystemMessage),
 		attribute.String("user_prompt", chatManage.UserContent),
 		attribute.Int("total_references", len(chatManage.RerankResult)),
 	)
@@ -175,25 +175,25 @@ func (p *PluginTracing) ChatCompletion(ctx context.Context,
 
 // ChatCompletionStream traces streaming chat completion operations
 func (p *PluginTracing) ChatCompletionStream(ctx context.Context,
-	eventType types.EventType, chatManage *types.ChatManage, next func() *PluginError,
+	eventType EventType, chatManage *ChatManage, next func() *PluginError,
 ) *PluginError {
 	ctx, span := tracing.ContextWithSpan(ctx, "PluginTracing.ChatCompletionStream")
 	startTime := time.Now()
 	span.SetAttributes(
 		attribute.String("model_id", chatManage.ChatModelID),
-		attribute.String("system_prompt", chatManage.SummaryConfig.Prompt),
+		attribute.String("system_prompt", chatManage.SystemMessage),
 		attribute.String("user_prompt", chatManage.UserContent),
 		attribute.Int("total_references", len(chatManage.RerankResult)),
 	)
 
 	responseBuilder := &strings.Builder{}
 	oldStream := chatManage.ResponseChan
-	newStream := make(chan types.StreamResponse)
+	newStream := make(chan StreamResponse)
 	chatManage.ResponseChan = newStream
 
 	go func(ctx context.Context) {
 		for resp := range oldStream {
-			if resp.ResponseType == types.ResponseTypeAnswer {
+			if resp.ResponseType == ResponseTypeAnswer {
 				responseBuilder.WriteString(resp.Content)
 			}
 			newStream <- resp
@@ -215,7 +215,7 @@ func (p *PluginTracing) ChatCompletionStream(ctx context.Context,
 
 // FilterTopK traces filtering operations in the chat pipeline
 func (p *PluginTracing) FilterTopK(ctx context.Context,
-	eventType types.EventType, chatManage *types.ChatManage, next func() *PluginError,
+	eventType EventType, chatManage *ChatManage, next func() *PluginError,
 ) *PluginError {
 	_, span := tracing.ContextWithSpan(ctx, "PluginTracing.FilterTopK")
 	defer span.End()
@@ -235,7 +235,7 @@ func (p *PluginTracing) FilterTopK(ctx context.Context,
 
 // RewriteQuery traces query rewriting operations
 func (p *PluginTracing) RewriteQuery(ctx context.Context,
-	eventType types.EventType, chatManage *types.ChatManage, next func() *PluginError,
+	eventType EventType, chatManage *ChatManage, next func() *PluginError,
 ) *PluginError {
 	_, span := tracing.ContextWithSpan(ctx, "PluginTracing.RewriteQuery")
 	defer span.End()
@@ -251,7 +251,7 @@ func (p *PluginTracing) RewriteQuery(ctx context.Context,
 
 // PreprocessQuery traces query preprocessing operations
 func (p *PluginTracing) PreprocessQuery(ctx context.Context,
-	eventType types.EventType, chatManage *types.ChatManage, next func() *PluginError,
+	eventType EventType, chatManage *ChatManage, next func() *PluginError,
 ) *PluginError {
 	_, span := tracing.ContextWithSpan(ctx, "PluginTracing.PreprocessQuery")
 	defer span.End()

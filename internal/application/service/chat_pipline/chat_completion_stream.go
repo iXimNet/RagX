@@ -4,20 +4,18 @@ import (
 	"context"
 
 	"RagX/internal/logger"
-	"RagX/internal/types"
-	"RagX/internal/types/interfaces"
 )
 
 // PluginChatCompletionStream implements streaming chat completion functionality
 // as a plugin that can be registered to EventManager
 type PluginChatCompletionStream struct {
-	modelService interfaces.ModelService // Interface for model operations
+	modelService ModelService // Interface for model operations
 }
 
 // NewPluginChatCompletionStream creates a new PluginChatCompletionStream instance
 // and registers it with the EventManager
 func NewPluginChatCompletionStream(eventManager *EventManager,
-	modelService interfaces.ModelService,
+	modelService ModelService,
 ) *PluginChatCompletionStream {
 	res := &PluginChatCompletionStream{
 		modelService: modelService,
@@ -27,14 +25,14 @@ func NewPluginChatCompletionStream(eventManager *EventManager,
 }
 
 // ActivationEvents returns the event types this plugin handles
-func (p *PluginChatCompletionStream) ActivationEvents() []types.EventType {
-	return []types.EventType{types.CHAT_COMPLETION_STREAM}
+func (p *PluginChatCompletionStream) ActivationEvents() []EventType {
+	return []EventType{EventChatStream}
 }
 
 // OnEvent handles streaming chat completion events
 // It prepares the chat model, messages, and initiates streaming response
 func (p *PluginChatCompletionStream) OnEvent(ctx context.Context,
-	eventType types.EventType, chatManage *types.ChatManage, next func() *PluginError,
+	eventType EventType, chatManage *ChatManage, next func() *PluginError,
 ) *PluginError {
 	logger.Info(ctx, "Starting chat completion stream")
 

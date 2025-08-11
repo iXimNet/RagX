@@ -10,8 +10,8 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
 
+	"RagX/internal/logger"
 	"RagX/internal/tracing"
-	"RagX/internal/types"
 )
 
 // Custom ResponseWriter to capture response content
@@ -37,7 +37,7 @@ func TracingMiddleware() gin.HandlerFunc {
 		}
 
 		// Get request ID as Span ID
-		requestID := c.GetString(string(types.RequestIDContextKey))
+		requestID := c.GetString(string(logger.RequestIDContextKey))
 		if requestID == "" {
 			requestID = c.GetHeader("X-Request-ID")
 		}

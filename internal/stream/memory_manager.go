@@ -5,8 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"RagX/internal/types"
-	"RagX/internal/types/interfaces"
+	"RagX/internal/application/service"
 )
 
 // 内存流信息
@@ -15,7 +14,7 @@ type memoryStreamInfo struct {
 	requestID           string
 	query               string
 	content             string
-	knowledgeReferences types.References
+	knowledgeReferences service.References
 	lastUpdated         time.Time
 	isCompleted         bool
 }
@@ -56,7 +55,7 @@ func (m *MemoryStreamManager) RegisterStream(ctx context.Context, sessionID, req
 
 // UpdateStream 更新流内容
 func (m *MemoryStreamManager) UpdateStream(ctx context.Context,
-	sessionID, requestID string, content string, references types.References,
+	sessionID, requestID string, content string, references service.References,
 ) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -99,13 +98,13 @@ func (m *MemoryStreamManager) CompleteStream(ctx context.Context, sessionID, req
 // GetStream 获取特定流
 func (m *MemoryStreamManager) GetStream(ctx context.Context,
 	sessionID, requestID string,
-) (*interfaces.StreamInfo, error) {
+) (*service.StreamInfo, error) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 
 	if sessionMap, exists := m.activeStreams[sessionID]; exists {
 		if stream, found := sessionMap[requestID]; found {
-			return &interfaces.StreamInfo{
+			return &service.StreamInfo{
 				SessionID:           stream.sessionID,
 				RequestID:           stream.requestID,
 				Query:               stream.query,
@@ -120,4 +119,4 @@ func (m *MemoryStreamManager) GetStream(ctx context.Context,
 }
 
 // 确保实现了接口
-var _ interfaces.StreamManager = (*MemoryStreamManager)(nil)
+var _ service.StreamManager = (*MemoryStreamManager)(nil)

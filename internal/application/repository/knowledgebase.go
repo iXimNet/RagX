@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 
-	"RagX/internal/types"
-	"RagX/internal/types/interfaces"
+	"RagX/internal/application/service"
+
 	"gorm.io/gorm"
 )
 
@@ -17,18 +17,18 @@ type knowledgeBaseRepository struct {
 }
 
 // NewKnowledgeBaseRepository creates a new knowledge base repository
-func NewKnowledgeBaseRepository(db *gorm.DB) interfaces.KnowledgeBaseRepository {
+func NewKnowledgeBaseRepository(db *gorm.DB) service.KnowledgeBaseRepository {
 	return &knowledgeBaseRepository{db: db}
 }
 
 // CreateKnowledgeBase creates a new knowledge base
-func (r *knowledgeBaseRepository) CreateKnowledgeBase(ctx context.Context, kb *types.KnowledgeBase) error {
+func (r *knowledgeBaseRepository) CreateKnowledgeBase(ctx context.Context, kb *service.KnowledgeBase) error {
 	return r.db.WithContext(ctx).Create(kb).Error
 }
 
 // GetKnowledgeBaseByID gets a knowledge base by id
-func (r *knowledgeBaseRepository) GetKnowledgeBaseByID(ctx context.Context, id string) (*types.KnowledgeBase, error) {
-	var kb types.KnowledgeBase
+func (r *knowledgeBaseRepository) GetKnowledgeBaseByID(ctx context.Context, id string) (*service.KnowledgeBase, error) {
+	var kb service.KnowledgeBase
 	if err := r.db.WithContext(ctx).Where("id = ?", id).First(&kb).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, ErrKnowledgeBaseNotFound
@@ -38,20 +38,11 @@ func (r *knowledgeBaseRepository) GetKnowledgeBaseByID(ctx context.Context, id s
 	return &kb, nil
 }
 
-// ListKnowledgeBases lists all knowledge bases
-func (r *knowledgeBaseRepository) ListKnowledgeBases(ctx context.Context) ([]*types.KnowledgeBase, error) {
-	var kbs []*types.KnowledgeBase
-	if err := r.db.WithContext(ctx).Find(&kbs).Error; err != nil {
-		return nil, err
-	}
-	return kbs, nil
-}
-
 // ListKnowledgeBasesByTenantID lists all knowledge bases by tenant id
 func (r *knowledgeBaseRepository) ListKnowledgeBasesByTenantID(
 	ctx context.Context, tenantID uint,
-) ([]*types.KnowledgeBase, error) {
-	var kbs []*types.KnowledgeBase
+) ([]*service.KnowledgeBase, error) {
+	var kbs []*service.KnowledgeBase
 	if err := r.db.WithContext(ctx).Where("tenant_id = ?", tenantID).
 		Order("created_at DESC").Find(&kbs).Error; err != nil {
 		return nil, err
@@ -60,11 +51,11 @@ func (r *knowledgeBaseRepository) ListKnowledgeBasesByTenantID(
 }
 
 // UpdateKnowledgeBase updates a knowledge base
-func (r *knowledgeBaseRepository) UpdateKnowledgeBase(ctx context.Context, kb *types.KnowledgeBase) error {
+func (r *knowledgeBaseRepository) UpdateKnowledgeBase(ctx context.Context, kb *service.KnowledgeBase) error {
 	return r.db.WithContext(ctx).Save(kb).Error
 }
 
 // DeleteKnowledgeBase deletes a knowledge base
 func (r *knowledgeBaseRepository) DeleteKnowledgeBase(ctx context.Context, id string) error {
-	return r.db.WithContext(ctx).Where("id = ?", id).Delete(&types.KnowledgeBase{}).Error
+	return r.db.WithContext(ctx).Where("id = ?", id).Delete(&service.KnowledgeBase{}).Error
 }

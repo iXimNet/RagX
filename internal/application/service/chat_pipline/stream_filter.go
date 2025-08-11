@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"RagX/internal/logger"
-	"RagX/internal/types"
 )
 
 // PluginStreamFilter implements stream filtering functionality for chat pipeline
@@ -19,20 +18,20 @@ func NewPluginStreamFilter(eventManager *EventManager) *PluginStreamFilter {
 }
 
 // ActivationEvents returns the event types this plugin handles
-func (p *PluginStreamFilter) ActivationEvents() []types.EventType {
-	return []types.EventType{types.STREAM_FILTER}
+func (p *PluginStreamFilter) ActivationEvents() []EventType {
+	return []EventType{EventFilterStream}
 }
 
 // OnEvent handles stream filtering events in the chat pipeline
 func (p *PluginStreamFilter) OnEvent(ctx context.Context,
-	eventType types.EventType, chatManage *types.ChatManage, next func() *PluginError,
+	eventType EventType, chatManage *ChatManage, next func() *PluginError,
 ) *PluginError {
 	logger.Info(ctx, "Starting stream filter")
 	logger.Info(ctx, "Creating new stream channel")
 
 	// Create new stream channel and replace the original one
 	oldStream := chatManage.ResponseChan
-	newStream := make(chan types.StreamResponse)
+	newStream := make(chan StreamResponse)
 	chatManage.ResponseChan = newStream
 
 	// Initialize response builder and check if no-match prefix filtering is needed
@@ -48,7 +47,7 @@ func (p *PluginStreamFilter) OnEvent(ctx context.Context,
 		logger.Info(ctx, "Starting stream filter goroutine")
 		for resp := range oldStream {
 			// Accumulate answer content
-			if resp.ResponseType == types.ResponseTypeAnswer {
+			if resp.ResponseType == ResponseTypeAnswer {
 				responseBuilder.WriteString(resp.Content)
 			}
 

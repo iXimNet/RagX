@@ -8,8 +8,18 @@ import (
 	"sort"
 	"strings"
 
-	"RagX/internal/types"
 	"github.com/sirupsen/logrus"
+)
+
+// ContextKey is the type for context keys.
+type ContextKey string
+
+// Define context keys to avoid string collisions.
+const (
+	LoggerContextKey     ContextKey = "logger"
+	TenantIDContextKey   ContextKey = "tenant_id"
+	RequestIDContextKey  ContextKey = "request_id"
+	TenantInfoContextKey ContextKey = "tenant_info"
 )
 
 // LogLevel 日志级别类型
@@ -105,7 +115,7 @@ func init() {
 
 // GetLogger 获取日志实例
 func GetLogger(c context.Context) *logrus.Entry {
-	if logger := c.Value(types.LoggerContextKey); logger != nil {
+	if logger := c.Value(LoggerContextKey); logger != nil {
 		return logger.(*logrus.Entry)
 	}
 	newLogger := logrus.New()
@@ -163,13 +173,13 @@ func WithRequestID(c context.Context, requestID string) context.Context {
 // WithField 向日志中添加一个字段
 func WithField(c context.Context, key string, value interface{}) context.Context {
 	logger := GetLogger(c).WithField(key, value)
-	return context.WithValue(c, types.LoggerContextKey, logger)
+	return context.WithValue(c, LoggerContextKey, logger)
 }
 
 // WithFields 向日志中添加多个字段
 func WithFields(c context.Context, fields logrus.Fields) context.Context {
 	logger := GetLogger(c).WithFields(fields)
-	return context.WithValue(c, types.LoggerContextKey, logger)
+	return context.WithValue(c, LoggerContextKey, logger)
 }
 
 // Debug 输出调试级别的日志
@@ -237,11 +247,11 @@ func Fatalf(c context.Context, format string, args ...interface{}) {
 func CloneContext(ctx context.Context) context.Context {
 	newCtx := context.Background()
 
-	for _, k := range []types.ContextKey{
-		types.LoggerContextKey,
-		types.TenantIDContextKey,
-		types.RequestIDContextKey,
-		types.TenantInfoContextKey,
+	for _, k := range []ContextKey{
+		LoggerContextKey,
+		TenantIDContextKey,
+		RequestIDContextKey,
+		TenantInfoContextKey,
 	} {
 		if v := ctx.Value(k); v != nil {
 			newCtx = context.WithValue(newCtx, k, v)

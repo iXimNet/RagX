@@ -10,24 +10,16 @@ import (
 	"RagX/internal/config"
 	"RagX/internal/handler"
 	"RagX/internal/middleware"
-	"RagX/internal/types/interfaces"
 )
 
 // RouterParams 路由参数
 type RouterParams struct {
 	dig.In
 
-	Config            *config.Config
-	KBHandler         *handler.KnowledgeBaseHandler
-	KnowledgeHandler  *handler.KnowledgeHandler
-	TenantHandler     *handler.TenantHandler
-	TenantService     interfaces.TenantService
-	ChunkHandler      *handler.ChunkHandler
-	SessionHandler    *handler.SessionHandler
-	MessageHandler    *handler.MessageHandler
-	TestDataHandler   *handler.TestDataHandler
-	ModelHandler      *handler.ModelHandler
-	EvaluationHandler *handler.EvaluationHandler
+	Config           *config.Config
+	KBHandler        *handler.KnowledgeBaseHandler
+	KnowledgeHandler *handler.KnowledgeHandler
+	ChunkHandler     *handler.ChunkHandler
 }
 
 // NewRouter 创建新的路由
@@ -49,7 +41,6 @@ func NewRouter(params RouterParams) *gin.Engine {
 	r.Use(middleware.Logger())
 	r.Use(middleware.Recovery())
 	r.Use(middleware.ErrorHandler())
-	r.Use(middleware.Auth(params.TenantService, params.Config))
 
 	// 添加OpenTelemetry追踪中间件
 	r.Use(middleware.TracingMiddleware())
@@ -59,21 +50,12 @@ func NewRouter(params RouterParams) *gin.Engine {
 		c.JSON(200, gin.H{"status": "ok"})
 	})
 
-	// 测试数据接口（不需要认证）
-	r.GET("/api/v1/test-data", params.TestDataHandler.GetTestData)
-
-	// 需要认证的API路由
+	// API路由
 	v1 := r.Group("/api/v1")
 	{
-		RegisterTenantRoutes(v1, params.TenantHandler)
 		RegisterKnowledgeBaseRoutes(v1, params.KBHandler)
 		RegisterKnowledgeRoutes(v1, params.KnowledgeHandler)
 		RegisterChunkRoutes(v1, params.ChunkHandler)
-		RegisterSessionRoutes(v1, params.SessionHandler)
-		RegisterChatRoutes(v1, params.SessionHandler)
-		RegisterMessageRoutes(v1, params.MessageHandler)
-		RegisterModelRoutes(v1, params.ModelHandler)
-		RegisterEvaluationRoutes(v1, params.EvaluationHandler)
 	}
 
 	return r
@@ -145,85 +127,5 @@ func RegisterKnowledgeBaseRoutes(r *gin.RouterGroup, handler *handler.KnowledgeB
 		kb.GET("/:id/hybrid-search", handler.HybridSearch)
 		// 拷贝知识库
 		kb.POST("/copy", handler.CopyKnowledgeBase)
-	}
-}
-
-// RegisterMessageRoutes 注册消息相关的路由
-func RegisterMessageRoutes(r *gin.RouterGroup, handler *handler.MessageHandler) {
-	// 消息路由组
-	messages := r.Group("/messages")
-	{
-		// 加载更早的消息，用于向上滚动加载
-		messages.GET("/:session_id/load", handler.LoadMessages)
-		// 删除消息
-		messages.DELETE("/:session_id/:id", handler.DeleteMessage)
-	}
-}
-
-// RegisterSessionRoutes 注册路由
-func RegisterSessionRoutes(r *gin.RouterGroup, handler *handler.SessionHandler) {
-	sessions := r.Group("/sessions")
-	{
-		sessions.POST("", handler.CreateSession)
-		sessions.GET("/:id", handler.GetSession)
-		sessions.GET("", handler.GetSessionsByTenant)
-		sessions.PUT("/:id", handler.UpdateSession)
-		sessions.DELETE("/:id", handler.DeleteSession)
-		sessions.POST("/:session_id/generate_title", handler.GenerateTitle)
-		// 继续接收活跃流
-		sessions.GET("/continue-stream/:session_id", handler.ContinueStream)
-	}
-}
-
-// RegisterChatRoutes 注册路由
-func RegisterChatRoutes(r *gin.RouterGroup, handler *handler.SessionHandler) {
-	knowledgeChat := r.Group("/knowledge-chat")
-	{
-		knowledgeChat.POST("/:session_id", handler.KnowledgeQA)
-	}
-
-	// 新增知识检索接口，不需要session_id
-	knowledgeSearch := r.Group("/knowledge-search")
-	{
-		knowledgeSearch.POST("", handler.SearchKnowledge)
-	}
-}
-
-// RegisterTenantRoutes 注册租户相关的路由
-func RegisterTenantRoutes(r *gin.RouterGroup, handler *handler.TenantHandler) {
-	// 租户路由组
-	tenantRoutes := r.Group("/tenants")
-	{
-		tenantRoutes.POST("", handler.CreateTenant)
-		tenantRoutes.GET("/:id", handler.GetTenant)
-		tenantRoutes.PUT("/:id", handler.UpdateTenant)
-		tenantRoutes.DELETE("/:id", handler.DeleteTenant)
-		tenantRoutes.GET("", handler.ListTenants)
-	}
-}
-
-// RegisterModelRoutes 注册模型相关的路由
-func RegisterModelRoutes(r *gin.RouterGroup, handler *handler.ModelHandler) {
-	// 模型路由组
-	models := r.Group("/models")
-	{
-		// 创建模型
-		models.POST("", handler.CreateModel)
-		// 获取模型列表
-		models.GET("", handler.ListModels)
-		// 获取单个模型
-		models.GET("/:id", handler.GetModel)
-		// 更新模型
-		models.PUT("/:id", handler.UpdateModel)
-		// 删除模型
-		models.DELETE("/:id", handler.DeleteModel)
-	}
-}
-
-func RegisterEvaluationRoutes(r *gin.RouterGroup, handler *handler.EvaluationHandler) {
-	evaluationRoutes := r.Group("/evaluation")
-	{
-		evaluationRoutes.POST("/", handler.Evaluation)
-		evaluationRoutes.GET("/", handler.GetEvaluationResult)
 	}
 }

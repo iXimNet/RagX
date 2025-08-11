@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"RagX/internal/logger"
-	"RagX/internal/types"
+
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 )
@@ -22,18 +22,18 @@ func RequestID() gin.HandlerFunc {
 		c.Header("X-Request-ID", requestID)
 
 		// Set request ID in context
-		c.Set(types.RequestIDContextKey.String(), requestID)
+		c.Set(string(logger.RequestIDContextKey), requestID)
 
 		// Set logger in context
 		requestLogger := logger.GetLogger(c)
 		requestLogger = requestLogger.WithField("request_id", requestID)
-		c.Set(types.LoggerContextKey.String(), requestLogger)
+		c.Set(string(logger.LoggerContextKey), requestLogger)
 
 		// Set request ID in the global context for logging
 		c.Request = c.Request.WithContext(
 			context.WithValue(
-				context.WithValue(c.Request.Context(), types.RequestIDContextKey, requestID),
-				types.LoggerContextKey, requestLogger,
+				context.WithValue(c.Request.Context(), logger.RequestIDContextKey, requestID),
+				logger.LoggerContextKey, requestLogger,
 			),
 		)
 
@@ -52,7 +52,7 @@ func Logger() gin.HandlerFunc {
 		c.Next()
 
 		// Get request ID from context
-		requestID, exists := c.Get(types.RequestIDContextKey.String())
+		requestID, exists := c.Get(string(logger.RequestIDContextKey))
 		if !exists {
 			requestID = "unknown"
 		}

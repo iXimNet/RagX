@@ -6,20 +6,20 @@ import (
 	"fmt"
 	"time"
 
-	"RagX/internal/types"
-	"RagX/internal/types/interfaces"
+	"RagX/internal/application/service"
+
 	"github.com/redis/go-redis/v9"
 )
 
 // redisStreamInfo Redis存储的流信息
 type redisStreamInfo struct {
-	SessionID           string           `json:"session_id"`
-	RequestID           string           `json:"request_id"`
-	Query               string           `json:"query"`
-	Content             string           `json:"content"`
-	KnowledgeReferences types.References `json:"knowledge_references"`
-	LastUpdated         time.Time        `json:"last_updated"`
-	IsCompleted         bool             `json:"is_completed"`
+	SessionID           string             `json:"session_id"`
+	RequestID           string             `json:"request_id"`
+	Query               string             `json:"query"`
+	Content             string             `json:"content"`
+	KnowledgeReferences service.References `json:"knowledge_references"`
+	LastUpdated         time.Time          `json:"last_updated"`
+	IsCompleted         bool               `json:"is_completed"`
 }
 
 // RedisStreamManager 基于Redis的流管理器实现
@@ -84,7 +84,7 @@ func (r *RedisStreamManager) RegisterStream(ctx context.Context, sessionID, requ
 }
 
 // UpdateStream 更新流内容
-func (r *RedisStreamManager) UpdateStream(ctx context.Context, sessionID, requestID string, content string, references types.References) error {
+func (r *RedisStreamManager) UpdateStream(ctx context.Context, sessionID, requestID string, content string, references service.References) error {
 	key := r.buildKey(sessionID, requestID)
 
 	// 获取当前数据
@@ -154,7 +154,7 @@ func (r *RedisStreamManager) CompleteStream(ctx context.Context, sessionID, requ
 }
 
 // GetStream 获取特定流
-func (r *RedisStreamManager) GetStream(ctx context.Context, sessionID, requestID string) (*interfaces.StreamInfo, error) {
+func (r *RedisStreamManager) GetStream(ctx context.Context, sessionID, requestID string) (*service.StreamInfo, error) {
 	key := r.buildKey(sessionID, requestID)
 
 	// 获取数据
@@ -172,7 +172,7 @@ func (r *RedisStreamManager) GetStream(ctx context.Context, sessionID, requestID
 	}
 
 	// 转换为接口结构
-	return &interfaces.StreamInfo{
+	return &service.StreamInfo{
 		SessionID:           info.SessionID,
 		RequestID:           info.RequestID,
 		Query:               info.Query,
@@ -189,4 +189,4 @@ func (r *RedisStreamManager) Close() error {
 }
 
 // 确保实现了接口
-var _ interfaces.StreamManager = (*RedisStreamManager)(nil)
+var _ service.StreamManager = (*RedisStreamManager)(nil)

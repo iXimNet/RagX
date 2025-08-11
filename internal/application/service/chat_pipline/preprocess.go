@@ -8,8 +8,7 @@ import (
 
 	"RagX/internal/config"
 	"RagX/internal/logger"
-	"RagX/internal/types"
-	"RagX/internal/types/interfaces"
+
 	"github.com/yanyiwu/gojieba"
 )
 
@@ -32,7 +31,7 @@ var (
 func NewPluginPreprocess(
 	eventManager *EventManager,
 	config *config.Config,
-	cleaner interfaces.ResourceCleaner,
+	cleaner ResourceCleaner,
 ) *PluginPreprocess {
 	// Use default dictionary for Jieba tokenizer
 	jieba := gojieba.NewJieba()
@@ -79,20 +78,20 @@ func loadStopwords() map[string]struct{} {
 }
 
 // ActivationEvents Register activation events
-func (p *PluginPreprocess) ActivationEvents() []types.EventType {
-	return []types.EventType{types.PREPROCESS_QUERY}
+func (p *PluginPreprocess) ActivationEvents() []EventType {
+	return []EventType{EventPreprocess}
 }
 
 // OnEvent Process events
-func (p *PluginPreprocess) OnEvent(ctx context.Context, eventType types.EventType, chatManage *types.ChatManage, next func() *PluginError) *PluginError {
-	if chatManage.RewriteQuery == "" {
+func (p *PluginPreprocess) OnEvent(ctx context.Context, eventType EventType, chatManage *ChatManage, next func() *PluginError) *PluginError {
+	if chatManage.Query == "" {
 		return next()
 	}
 
-	logger.GetLogger(ctx).Infof("Starting query preprocessing, original query: %s", chatManage.RewriteQuery)
+	logger.GetLogger(ctx).Infof("Starting query preprocessing, original query: %s", chatManage.Query)
 
 	// 1. Basic text cleaning
-	processed := p.cleanText(chatManage.RewriteQuery)
+	processed := p.cleanText(chatManage.Query)
 
 	// 2. Tokenization
 	segments := p.segmentText(processed)

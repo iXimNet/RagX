@@ -4,19 +4,17 @@ import (
 	"context"
 
 	"RagX/internal/logger"
-	"RagX/internal/types"
-	"RagX/internal/types/interfaces"
 )
 
 // PluginChatCompletion implements chat completion functionality
 // as a plugin that can be registered to EventManager
 type PluginChatCompletion struct {
-	modelService interfaces.ModelService // Interface for model operations
+	modelService ModelService // Interface for model operations
 }
 
 // NewPluginChatCompletion creates a new PluginChatCompletion instance
 // and registers it with the EventManager
-func NewPluginChatCompletion(eventManager *EventManager, modelService interfaces.ModelService) *PluginChatCompletion {
+func NewPluginChatCompletion(eventManager *EventManager, modelService ModelService) *PluginChatCompletion {
 	res := &PluginChatCompletion{
 		modelService: modelService,
 	}
@@ -25,14 +23,14 @@ func NewPluginChatCompletion(eventManager *EventManager, modelService interfaces
 }
 
 // ActivationEvents returns the event types this plugin handles
-func (p *PluginChatCompletion) ActivationEvents() []types.EventType {
-	return []types.EventType{types.CHAT_COMPLETION}
+func (p *PluginChatCompletion) ActivationEvents() []EventType {
+	return []EventType{EventChat}
 }
 
 // OnEvent handles chat completion events
 // It prepares the chat model, messages, and calls the model to generate responses
 func (p *PluginChatCompletion) OnEvent(
-	ctx context.Context, eventType types.EventType, chatManage *types.ChatManage, next func() *PluginError,
+	ctx context.Context, eventType EventType, chatManage *ChatManage, next func() *PluginError,
 ) *PluginError {
 	logger.Info(ctx, "Starting chat completion")
 

@@ -4,27 +4,27 @@ import (
 	"context"
 	"log"
 	"sync"
-
-	"RagX/internal/types"
-	"RagX/internal/types/interfaces"
 )
+
+// CleanupFunc defines the function signature for cleanup operations.
+type CleanupFunc func() error
 
 // ResourceCleaner is a resource cleaner that can be used to clean up resources
 type ResourceCleaner struct {
 	mu       sync.Mutex
-	cleanups []types.CleanupFunc
+	cleanups []CleanupFunc
 }
 
 // NewResourceCleaner creates a new resource cleaner
-func NewResourceCleaner() interfaces.ResourceCleaner {
+func NewResourceCleaner() *ResourceCleaner {
 	return &ResourceCleaner{
-		cleanups: make([]types.CleanupFunc, 0),
+		cleanups: make([]CleanupFunc, 0),
 	}
 }
 
 // Register registers a cleanup function
 // Note: the cleanup function will be executed in reverse order (the last registered will be executed first)
-func (c *ResourceCleaner) Register(cleanup types.CleanupFunc) {
+func (c *ResourceCleaner) Register(cleanup CleanupFunc) {
 	if cleanup == nil {
 		return
 	}
@@ -36,7 +36,7 @@ func (c *ResourceCleaner) Register(cleanup types.CleanupFunc) {
 }
 
 // RegisterWithName registers a cleanup function with a name, for logging tracking
-func (c *ResourceCleaner) RegisterWithName(name string, cleanup types.CleanupFunc) {
+func (c *ResourceCleaner) RegisterWithName(name string, cleanup CleanupFunc) {
 	if cleanup == nil {
 		return
 	}
@@ -82,5 +82,5 @@ func (c *ResourceCleaner) Reset() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	c.cleanups = make([]types.CleanupFunc, 0)
+	c.cleanups = make([]CleanupFunc, 0)
 }

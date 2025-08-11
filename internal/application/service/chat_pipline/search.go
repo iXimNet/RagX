@@ -6,20 +6,18 @@ import (
 
 	"RagX/internal/config"
 	"RagX/internal/logger"
-	"RagX/internal/types"
-	"RagX/internal/types/interfaces"
 )
 
 // PluginSearch implements search functionality for chat pipeline
 type PluginSearch struct {
-	knowledgeBaseService interfaces.KnowledgeBaseService
-	modelService         interfaces.ModelService
+	knowledgeBaseService KnowledgeBaseService
+	modelService         ModelService
 	config               *config.Config
 }
 
 func NewPluginSearch(eventManager *EventManager,
-	knowledgeBaseService interfaces.KnowledgeBaseService,
-	modelService interfaces.ModelService,
+	knowledgeBaseService KnowledgeBaseService,
+	modelService ModelService,
 	config *config.Config,
 ) *PluginSearch {
 	res := &PluginSearch{
@@ -32,25 +30,25 @@ func NewPluginSearch(eventManager *EventManager,
 }
 
 // ActivationEvents returns the event types this plugin handles
-func (p *PluginSearch) ActivationEvents() []types.EventType {
-	return []types.EventType{types.CHUNK_SEARCH}
+func (p *PluginSearch) ActivationEvents() []EventType {
+	return []EventType{EventSearch}
 }
 
 // OnEvent handles search events in the chat pipeline
 func (p *PluginSearch) OnEvent(ctx context.Context,
-	eventType types.EventType, chatManage *types.ChatManage, next func() *PluginError,
+	eventType EventType, chatManage *ChatManage, next func() *PluginError,
 ) *PluginError {
 	// Prepare search parameters
-	searchParams := types.SearchParams{
+	searchParams := SearchParams{
 		QueryText:        strings.TrimSpace(chatManage.RewriteQuery),
-		VectorThreshold:  chatManage.VectorThreshold,
-		KeywordThreshold: chatManage.KeywordThreshold,
-		MatchCount:       chatManage.EmbeddingTopK,
+		VectorThreshold:  chatManage.RerankThreshold,
+		KeywordThreshold: chatManage.RerankThreshold,
+		MatchCount:       chatManage.RerankTopK,
 	}
 	logger.Infof(ctx, "Search parameters: %v", searchParams)
 
 	// Perform initial hybrid search
-	searchResults, err := p.knowledgeBaseService.HybridSearch(ctx, chatManage.KnowledgeBaseID, searchParams)
+	searchResults, err := p.knowledgeBaseService.HybridSearch(ctx, chatManage.ModelID, searchParams)
 	logger.Infof(ctx, "Search results count: %d, error: %v", len(searchResults), err)
 	if err != nil {
 		return ErrSearch.WithError(err)
@@ -94,26 +92,28 @@ func (p *PluginSearch) OnEvent(ctx context.Context,
 }
 
 // getSearchResultFromHistory retrieves relevant knowledge references from chat history
-func (p *PluginSearch) getSearchResultFromHistory(chatManage *types.ChatManage) []*types.SearchResult {
+func (p *PluginSearch) getSearchResultFromHistory(chatManage *ChatManage) []*SearchResult {
 	if len(chatManage.History) == 0 {
 		return nil
 	}
 	// Search history in reverse chronological order
 	for i := len(chatManage.History) - 1; i >= 0; i-- {
-		if len(chatManage.History[i].KnowledgeReferences) > 0 {
+		if len(chatManage.History[i].Content) > 0 {
 			// Mark all references as history matches
-			for _, reference := range chatManage.History[i].KnowledgeReferences {
-				reference.MatchType = types.MatchTypeHistory
-			}
-			return chatManage.History[i].KnowledgeReferences
+			var results []*SearchResult
+			results = append(results, &SearchResult{
+				ChunkType: "history",
+				Content:   chatManage.History[i].Content,
+			})
+			return results
 		}
 	}
 	return nil
 }
 
-func removeDuplicateResults(results []*types.SearchResult) []*types.SearchResult {
+func removeDuplicateResults(results []*SearchResult) []*SearchResult {
 	seen := make(map[string]bool)
-	var uniqueResults []*types.SearchResult
+	var uniqueResults []*SearchResult
 	for _, result := range results {
 		if !seen[result.ID] {
 			seen[result.ID] = true

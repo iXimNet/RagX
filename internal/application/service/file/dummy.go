@@ -6,7 +6,8 @@ import (
 	"io"
 	"mime/multipart"
 
-	"RagX/internal/types/interfaces"
+	"RagX/internal/application/service"
+
 	"github.com/google/uuid"
 )
 
@@ -15,7 +16,7 @@ import (
 type DummyFileService struct{}
 
 // NewDummyFileService creates a new instance of DummyFileService
-func NewDummyFileService() interfaces.FileService {
+func NewDummyFileService() service.FileService {
 	return &DummyFileService{}
 }
 

@@ -3,7 +3,7 @@ package chatpipline
 import (
 	"context"
 
-	"RagX/internal/types"
+	"RagX/internal/logger"
 )
 
 // Plugin defines the interface for chat pipeline plugins
@@ -12,37 +12,37 @@ type Plugin interface {
 	// OnEvent handles the event with given context and chat management object
 	OnEvent(
 		ctx context.Context,
-		eventType types.EventType,
-		chatManage *types.ChatManage,
+		eventType EventType,
+		chatManage *ChatManage,
 		next func() *PluginError,
 	) *PluginError
 	// ActivationEvents returns the event types this plugin can handle
-	ActivationEvents() []types.EventType
+	ActivationEvents() []EventType
 }
 
 // EventManager manages plugins and their event handling
 type EventManager struct {
 	// Map of event types to registered plugins
-	listeners map[types.EventType][]Plugin
+	listeners map[EventType][]Plugin
 	// Map of event types to handler functions
-	handlers map[types.EventType]func(context.Context, types.EventType, *types.ChatManage) *PluginError
+	handlers map[EventType]func(context.Context, EventType, *ChatManage) *PluginError
 }
 
 // NewEventManager creates and initializes a new EventManager
 func NewEventManager() *EventManager {
 	return &EventManager{
-		listeners: make(map[types.EventType][]Plugin),
-		handlers:  make(map[types.EventType]func(context.Context, types.EventType, *types.ChatManage) *PluginError),
+		listeners: make(map[EventType][]Plugin),
+		handlers:  make(map[EventType]func(context.Context, EventType, *ChatManage) *PluginError),
 	}
 }
 
 // Register adds a plugin to the EventManager and sets up its event handlers
 func (e *EventManager) Register(plugin Plugin) {
 	if e.listeners == nil {
-		e.listeners = make(map[types.EventType][]Plugin)
+		e.listeners = make(map[EventType][]Plugin)
 	}
 	if e.handlers == nil {
-		e.handlers = make(map[types.EventType]func(context.Context, types.EventType, *types.ChatManage) *PluginError)
+		e.handlers = make(map[EventType]func(context.Context, EventType, *ChatManage) *PluginError)
 	}
 	for _, eventType := range plugin.ActivationEvents() {
 		e.listeners[eventType] = append(e.listeners[eventType], plugin)
@@ -52,13 +52,13 @@ func (e *EventManager) Register(plugin Plugin) {
 
 // buildHandler constructs a handler chain for the given plugins
 func (e *EventManager) buildHandler(plugins []Plugin) func(
-	ctx context.Context, eventType types.EventType, chatManage *types.ChatManage,
+	ctx context.Context, eventType EventType, chatManage *ChatManage,
 ) *PluginError {
-	next := func(context.Context, types.EventType, *types.ChatManage) *PluginError { return nil }
+	next := func(context.Context, EventType, *ChatManage) *PluginError { return nil }
 	for i := len(plugins) - 1; i >= 0; i-- {
 		current := plugins[i]
 		prevNext := next
-		next = func(ctx context.Context, eventType types.EventType, chatManage *types.ChatManage) *PluginError {
+		next = func(ctx context.Context, eventType EventType, chatManage *ChatManage) *PluginError {
 			return current.OnEvent(ctx, eventType, chatManage, func() *PluginError {
 				return prevNext(ctx, eventType, chatManage)
 			})
@@ -69,7 +69,7 @@ func (e *EventManager) buildHandler(plugins []Plugin) func(
 
 // Trigger invokes the handler for the specified event type
 func (e *EventManager) Trigger(ctx context.Context,
-	eventType types.EventType, chatManage *types.ChatManage,
+	eventType EventType, chatManage *ChatManage,
 ) *PluginError {
 	if handler, ok := e.handlers[eventType]; ok {
 		return handler(ctx, eventType, chatManage)
@@ -140,8 +140,8 @@ func (p *PluginError) WithError(err error) *PluginError {
 }
 
 // NewFallbackChan creates a channel with a single fallback response
-func NewFallbackChan(ctx context.Context, fallbackResponse string) <-chan types.StreamResponse {
-	fallabackChan := make(chan types.StreamResponse)
+func NewFallbackChan(ctx context.Context, fallbackResponse string) <-chan StreamResponse {
+	fallabackChan := make(chan StreamResponse)
 	go func() {
 		fallabackChan <- NewFallback(ctx, fallbackResponse)
 		close(fallabackChan)
@@ -150,11 +150,11 @@ func NewFallbackChan(ctx context.Context, fallbackResponse string) <-chan types.
 }
 
 // NewFallback creates a fallback stream response with the given content
-func NewFallback(ctx context.Context, fallbackResponse string) types.StreamResponse {
-	requestID := ctx.Value(types.RequestIDContextKey).(string)
-	return types.StreamResponse{
+func NewFallback(ctx context.Context, fallbackResponse string) StreamResponse {
+	requestID := ctx.Value(logger.RequestIDContextKey).(string)
+	return StreamResponse{
 		ID:           requestID,
-		ResponseType: types.ResponseTypeAnswer,
+		ResponseType: ResponseTypeAnswer,
 		Content:      fallbackResponse,
 		Done:         true,
 	}

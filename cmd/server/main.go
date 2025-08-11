@@ -14,12 +14,10 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"RagX/internal/application/service"
 	"RagX/internal/config"
 	"RagX/internal/container"
 	"RagX/internal/runtime"
 	"RagX/internal/tracing"
-	"RagX/internal/types/interfaces"
 )
 
 func main() {
@@ -42,8 +40,7 @@ func main() {
 		cfg *config.Config,
 		router *gin.Engine,
 		tracer *tracing.Tracer,
-		testDataService *service.TestDataService,
-		resourceCleaner interfaces.ResourceCleaner,
+		resourceCleaner container.ResourceCleaner,
 	) error {
 		// Create context for resource cleanup
 		shutdownTimeout := cfg.Server.ShutdownTimeout
@@ -57,13 +54,6 @@ func main() {
 		resourceCleaner.RegisterWithName("Tracer", func() error {
 			return tracer.Cleanup(cleanupCtx)
 		})
-
-		// Initialize test data
-		if testDataService != nil {
-			if err := testDataService.InitializeTestData(context.Background()); err != nil {
-				log.Printf("Failed to initialize test data: %v", err)
-			}
-		}
 
 		// Create HTTP server
 		server := &http.Server{
