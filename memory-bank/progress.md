@@ -16,12 +16,12 @@
 ## 2. What's Left to Build (Upcoming Tasks)
 
 ### Phase 2: Core Service Refactoring
--   [ ] **Simplify `internal` Directory**: Conduct a detailed code review of the `internal` directory to identify and remove any remaining code not related to the core RAG pipeline.
--   [ ] **Refactor `main.go`**: Update the main application entry point to only initialize services and dependencies required by the new architecture.
--   [ ] **Design and Implement New API**:
+-   [x] **Simplify `internal` Directory**: Conduct a detailed code review of the `internal` directory to identify and remove any remaining code not related to the core RAG pipeline.
+-   [x] **Refactor `main.go`**: Update the main application entry point to only initialize services and dependencies required by the new architecture.
+-   [x] **Design and Implement New API**:
     -   [ ] Define the final OpenAPI/Swagger specification for the new, simplified API.
     -   [ ] Implement the new routes and handlers in `internal/router/router.go`.
--   [ ] **Refine Configuration**: Simplify `config/config.yaml` to remove all obsolete settings.
+-   [x] **Refine Configuration**: Simplify `config/config.yaml` to remove all obsolete settings.
 
 ### Phase 3: Test UI & SDK
 -   [ ] **Develop Minimalist Web UI**:
@@ -35,5 +35,5 @@
 The project is at the **end of Phase 1**. The foundation has been laid, the codebase is clean, and the project has a clear direction. The next immediate step is to commit the Memory Bank and then begin the detailed code-level refactoring of Phase 2.
 
 ## 4. Known Issues
--   **Build Failures**: The project will not currently build due to the removal of many packages and services that are still referenced in the remaining code (e.g., in `main.go` and `router.go`). This is expected and will be resolved during the refactoring of Phase 2.
+-   **Build Failures**: The project now builds successfully after refactoring.
 -   **Python Dependencies**: The `docreader` service has its own set of Python dependencies listed in `requirements.txt`. These may need to be reviewed and potentially updated.

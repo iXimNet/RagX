@@ -13,10 +13,10 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"go.uber.org/dig"
 
 	"RagX/internal/config"
 	"RagX/internal/container"
-	"RagX/internal/runtime"
 	"RagX/internal/tracing"
 )
 
@@ -33,7 +33,7 @@ func main() {
 	}
 
 	// Build dependency injection container
-	c := container.BuildContainer(runtime.GetContainer())
+	c := container.BuildContainer(dig.New())
 
 	// Run application
 	err := c.Invoke(func(
