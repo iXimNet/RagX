@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"RagX/internal/application/service"
+	"RagX/internal/application"
 
 	"gorm.io/gorm"
 )
@@ -15,25 +15,25 @@ type knowledgeRepository struct {
 }
 
 // NewKnowledgeRepository creates a new knowledge repository
-func NewKnowledgeRepository(db *gorm.DB) service.KnowledgeRepository {
+func NewKnowledgeRepository(db *gorm.DB) application.KnowledgeRepository {
 	return &knowledgeRepository{db: db}
 }
 
 // CreateKnowledge creates knowledge
-func (r *knowledgeRepository) CreateKnowledge(ctx context.Context, knowledge *service.Knowledge) error {
+func (r *knowledgeRepository) CreateKnowledge(ctx context.Context, knowledge *application.Knowledge) error {
 	return r.db.WithContext(ctx).Create(knowledge).Error
 }
 
 // UpdateKnowledge updates knowledge
-func (r *knowledgeRepository) UpdateKnowledge(ctx context.Context, knowledge *service.Knowledge) error {
+func (r *knowledgeRepository) UpdateKnowledge(ctx context.Context, knowledge *application.Knowledge) error {
 	return r.db.WithContext(ctx).Save(knowledge).Error
 }
 
 // GetKnowledgeBatch gets knowledge in batch
 func (r *knowledgeRepository) GetKnowledgeBatch(
 	ctx context.Context, tenantID uint, ids []string,
-) ([]*service.Knowledge, error) {
-	var knowledge []*service.Knowledge
+) ([]*application.Knowledge, error) {
+	var knowledge []*application.Knowledge
 	if err := r.db.WithContext(ctx).
 		Where("tenant_id = ? AND id IN ?", tenantID, ids).
 		Find(&knowledge).Error; err != nil {
@@ -47,14 +47,14 @@ func (r *knowledgeRepository) CheckKnowledgeExists(
 	ctx context.Context,
 	tenantID uint,
 	kbID string,
-	params *service.KnowledgeCheckParams,
-) (bool, *service.Knowledge, error) {
-	query := r.db.WithContext(ctx).Model(&service.Knowledge{}).
+	params *application.KnowledgeCheckParams,
+) (bool, *application.Knowledge, error) {
+	query := r.db.WithContext(ctx).Model(&application.Knowledge{}).
 		Where("tenant_id = ? AND knowledge_base_id = ? AND enable_status = ?", tenantID, kbID, "enabled")
 
 	if params.Type == "file" {
 		if params.FileHash != "" {
-			var knowledge service.Knowledge
+			var knowledge application.Knowledge
 			err := query.Where("file_hash = ?", params.FileHash).First(&knowledge).Error
 			if err != nil {
 				if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -66,7 +66,7 @@ func (r *knowledgeRepository) CheckKnowledgeExists(
 		}
 
 		if params.FileName != "" && params.FileSize > 0 {
-			var knowledge service.Knowledge
+			var knowledge application.Knowledge
 			err := query.Where(
 				"file_name = ? AND file_size = ?",
 				params.FileName, params.FileSize,
@@ -81,7 +81,7 @@ func (r *knowledgeRepository) CheckKnowledgeExists(
 		}
 	} else if params.Type == "url" {
 		if params.URL != "" {
-			var knowledge service.Knowledge
+			var knowledge application.Knowledge
 			err := query.Where("type = 'url' AND source = ?", params.URL).First(&knowledge).Error
 			if err != nil {
 				if errors.Is(err, gorm.ErrRecordNotFound) {

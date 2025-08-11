@@ -7,7 +7,7 @@ import (
 	"mime/multipart"
 	"path/filepath"
 
-	"RagX/internal/application/service"
+	"RagX/internal/application"
 
 	"github.com/google/uuid"
 	"github.com/minio/minio-go/v7"
@@ -22,7 +22,7 @@ type minioFileService struct {
 
 // NewMinioFileService creates a MinIO file service
 func NewMinioFileService(endpoint,
-	accessKeyID, secretAccessKey, bucketName string, useSSL bool) (service.FileService, error) {
+	accessKeyID, secretAccessKey, bucketName string, useSSL bool) (application.FileService, error) {
 	// Initialize MinIO client
 	client, err := minio.New(endpoint, &minio.Options{
 		Creds:  credentials.NewStaticV4(accessKeyID, secretAccessKey, ""),

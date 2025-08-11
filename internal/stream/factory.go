@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"time"
 
-	"RagX/internal/application/service"
+	"RagX/internal/application"
 )
 
 // 流管理器类型
@@ -15,7 +15,7 @@ const (
 )
 
 // NewStreamManager 创建流管理器
-func NewStreamManager() (service.StreamManager, error) {
+func NewStreamManager() (application.StreamManager, error) {
 	switch os.Getenv("STREAM_MANAGER_TYPE") {
 	case TypeRedis:
 		db, err := strconv.Atoi(os.Getenv("REDIS_DB"))

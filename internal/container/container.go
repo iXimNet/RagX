@@ -14,6 +14,7 @@ import (
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 
+	"RagX/internal/application"
 	"RagX/internal/application/repository"
 	"RagX/internal/application/service"
 	"RagX/internal/application/service/file"
@@ -57,7 +58,6 @@ func BuildContainer(container *dig.Container) *dig.Container {
 
 	// External service clients
 	must(container.Provide(initDocReaderClient))
-	must(container.Provide(initOllamaService))
 	must(container.Provide(stream.NewStreamManager))
 
 	// Data repositories layer
@@ -66,6 +66,9 @@ func BuildContainer(container *dig.Container) *dig.Container {
 	must(container.Provide(repository.NewChunkRepository))
 
 	// Business service layer
+	must(container.Provide(func(registry application.RetrieveEngineRegistry) application.RetrieveEngine {
+		return registry.Default()
+	}))
 	must(container.Provide(service.NewKnowledgeBaseService))
 	must(container.Provide(service.NewKnowledgeService))
 	must(container.Provide(service.NewChunkService))
@@ -73,8 +76,6 @@ func BuildContainer(container *dig.Container) *dig.Container {
 
 	// HTTP handlers layer
 	must(container.Provide(handler.NewKnowledgeBaseHandler))
-	must(container.Provide(handler.NewKnowledgeHandler))
-	must(container.Provide(handler.NewChunkHandler))
 
 	// Router configuration
 	must(container.Provide(router.NewRouter))
@@ -157,7 +158,7 @@ func initDatabase(cfg *config.Config) (*gorm.DB, error) {
 // Returns:
 //   - Configured file service implementation
 //   - Error if initialization fails
-func initFileService(cfg *config.Config) (service.FileService, error) {
+func initFileService(cfg *config.Config) (application.FileService, error) {
 	switch os.Getenv("STORAGE_TYPE") {
 	case "minio":
 		if os.Getenv("MINIO_ENDPOINT") == "" ||
@@ -199,7 +200,7 @@ func initFileService(cfg *config.Config) (service.FileService, error) {
 
 // initRetrieveEngineRegistry initializes the retrieval engine registry
 // This is a placeholder and needs to be refactored to remove old dependencies.
-func initRetrieveEngineRegistry(db *gorm.DB, cfg *config.Config) (service.RetrieveEngineRegistry, error) {
+func initRetrieveEngineRegistry(db *gorm.DB, cfg *config.Config) (application.RetrieveEngineRegistry, error) {
 	// TODO: Refactor this to use the new simplified retriever interfaces and repositories.
 	// For now, return a dummy implementation.
 	return &dummyRetrieverRegistry{}, nil
@@ -207,16 +208,16 @@ func initRetrieveEngineRegistry(db *gorm.DB, cfg *config.Config) (service.Retrie
 
 type dummyRetrieverRegistry struct{}
 
-func (d *dummyRetrieverRegistry) GetEngine(name string) (service.RetrieveEngine, error) {
+func (d *dummyRetrieverRegistry) GetEngine(name string) (application.RetrieveEngine, error) {
 	return &dummyRetriever{}, nil
 }
-func (d *dummyRetrieverRegistry) Default() service.RetrieveEngine {
+func (d *dummyRetrieverRegistry) Default() application.RetrieveEngine {
 	return &dummyRetriever{}
 }
 
 type dummyRetriever struct{}
 
-func (d *dummyRetriever) BatchIndex(ctx context.Context, embedder embedding.Embedding, indexInfo []*service.IndexInfo) error {
+func (d *dummyRetriever) BatchIndex(ctx context.Context, embedder embedding.Embedding, indexInfo []*application.IndexInfo) error {
 	// Dummy implementation
 	return nil
 }
@@ -256,13 +257,9 @@ func registerPoolCleanup(pool *ants.Pool, cleaner *ResourceCleaner) {
 // Returns:
 //   - Configured document reader client
 //   - Error if initialization fails
-func initDocReaderClient(cfg *config.Config) (proto.DocReaderServiceClient, error) {
+func initDocReaderClient(cfg *config.Config) (proto.DocReaderClient, error) {
 	// Use the DocReader URL from environment or config
 	docReaderURL := os.Getenv("DOCREADER_ADDR")
-	if docReaderURL == "" && cfg.DocReader != nil {
-		// Assuming DocReader config is still present in the main config struct
-		// docReaderURL = cfg.DocReader.Addr
-	}
 	if docReaderURL == "" {
 		return nil, fmt.Errorf("DOCREADER_ADDR is not set")
 	}
@@ -272,11 +269,5 @@ func initDocReaderClient(cfg *config.Config) (proto.DocReaderServiceClient, erro
 		return nil, fmt.Errorf("failed to connect to docreader service: %w", err)
 	}
 
-	return proto.NewDocReaderServiceClient(conn), nil
-}
-
-// initOllamaService initializes the Ollama service client
-// This is a placeholder.
-func initOllamaService() {
-	// TODO: Implement if needed, or remove.
+	return proto.NewDocReaderClient(conn), nil
 }

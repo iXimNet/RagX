@@ -4,24 +4,25 @@
 package service
 
 import (
+	"RagX/internal/application"
 	"context"
 )
 
 // chunkService implements the ChunkService interface
 type chunkService struct {
-	chunkRepository ChunkRepository
+	chunkRepository application.ChunkRepository
 }
 
 // NewChunkService creates a new chunk service.
 func NewChunkService(
-	chunkRepository ChunkRepository,
-) ChunkService {
+	chunkRepository application.ChunkRepository,
+) application.ChunkService {
 	return &chunkService{
 		chunkRepository: chunkRepository,
 	}
 }
 
 // CreateChunks creates multiple chunks.
-func (s *chunkService) CreateChunks(ctx context.Context, chunks []*Chunk) error {
+func (s *chunkService) CreateChunks(ctx context.Context, chunks []*application.Chunk) error {
 	return s.chunkRepository.CreateChunks(ctx, chunks)
 }

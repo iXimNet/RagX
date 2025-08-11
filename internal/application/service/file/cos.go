@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"RagX/internal/application/service"
+	"RagX/internal/application"
 
 	"github.com/google/uuid"
 	"github.com/tencentyun/cos-go-sdk-v5"
@@ -24,7 +24,7 @@ type cosFileService struct {
 }
 
 // NewCosFileService creates a new COS file service instance
-func NewCosFileService(appId, region, secretId, secretKey, cosPathPrefix string) (service.FileService, error) {
+func NewCosFileService(appId, region, secretId, secretKey, cosPathPrefix string) (application.FileService, error) {
 	bucketURL := fmt.Sprintf("https://%s.cos.%s.myqcloud.com", appId, region)
 	u, err := url.Parse(bucketURL)
 	if err != nil {

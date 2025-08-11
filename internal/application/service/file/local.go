@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"RagX/internal/application/service"
+	"RagX/internal/application"
 	"RagX/internal/logger"
 )
 
@@ -19,7 +19,7 @@ type localFileService struct {
 }
 
 // NewLocalFileService creates a new local file service instance
-func NewLocalFileService(baseDir string) service.FileService {
+func NewLocalFileService(baseDir string) application.FileService {
 	return &localFileService{
 		baseDir: baseDir,
 	}

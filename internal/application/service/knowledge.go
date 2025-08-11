@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"RagX/internal/application/repository"
+	"RagX/internal/application"
 	"RagX/internal/config"
 	"RagX/internal/models/embedding"
 	"RagX/services/docreader/src/proto"
@@ -22,26 +22,26 @@ const ChunkSourceType = "chunk"
 
 type knowledgeService struct {
 	config          *config.Config
-	repo            repository.KnowledgeRepository
-	kbRepo          repository.KnowledgeBaseRepository
-	chunkService    ChunkService
-	fileSvc         FileService
-	docReaderClient proto.DocReaderServiceClient
-	retriever       RetrieveEngineRegistry
+	repo            application.KnowledgeRepository
+	kbRepo          application.KnowledgeBaseRepository
+	chunkService    application.ChunkService
+	fileSvc         application.FileService
+	docReaderClient proto.DocReaderClient
+	retriever       application.RetrieveEngineRegistry
 	embedder        *embedding.BatchEmbedder
 }
 
 // NewKnowledgeService creates a new knowledge service.
 func NewKnowledgeService(
 	config *config.Config,
-	repo repository.KnowledgeRepository,
-	kbRepo repository.KnowledgeBaseRepository,
-	chunkService ChunkService,
-	fileSvc FileService,
-	docReaderClient proto.DocReaderServiceClient,
-	retriever RetrieveEngineRegistry,
+	repo application.KnowledgeRepository,
+	kbRepo application.KnowledgeBaseRepository,
+	chunkService application.ChunkService,
+	fileSvc application.FileService,
+	docReaderClient proto.DocReaderClient,
+	retriever application.RetrieveEngineRegistry,
 	embedder *embedding.BatchEmbedder,
-) KnowledgeService {
+) application.KnowledgeService {
 	return &knowledgeService{
 		config:          config,
 		repo:            repo,
@@ -55,7 +55,7 @@ func NewKnowledgeService(
 }
 
 // CreateKnowledgeFromFile handles the creation of a knowledge item from a file.
-func (s *knowledgeService) CreateKnowledgeFromFile(ctx context.Context, kbID string, file *multipart.FileHeader) (*repository.Knowledge, error) {
+func (s *knowledgeService) CreateKnowledgeFromFile(ctx context.Context, kbID string, file *multipart.FileHeader) (*application.Knowledge, error) {
 	kb, err := s.kbRepo.GetKnowledgeBaseByID(ctx, kbID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get knowledge base: %w", err)
@@ -69,7 +69,7 @@ func (s *knowledgeService) CreateKnowledgeFromFile(ctx context.Context, kbID str
 	// Dummy tenant ID for now
 	tenantID := uint(1)
 
-	exists, _, err := s.repo.CheckKnowledgeExists(ctx, tenantID, kbID, &repository.KnowledgeCheckParams{
+	exists, _, err := s.repo.CheckKnowledgeExists(ctx, tenantID, kbID, &application.KnowledgeCheckParams{
 		Type:     "file",
 		FileName: file.Filename,
 		FileSize: file.Size,
@@ -82,7 +82,7 @@ func (s *knowledgeService) CreateKnowledgeFromFile(ctx context.Context, kbID str
 		return nil, fmt.Errorf("file already exists")
 	}
 
-	knowledge := &repository.Knowledge{
+	knowledge := &application.Knowledge{
 		ID:              uuid.New().String(),
 		TenantID:        tenantID,
 		KnowledgeBaseID: kbID,
@@ -117,7 +117,7 @@ func (s *knowledgeService) CreateKnowledgeFromFile(ctx context.Context, kbID str
 	return knowledge, nil
 }
 
-func (s *knowledgeService) processDocument(ctx context.Context, kb *repository.KnowledgeBase, knowledge *repository.Knowledge, file *multipart.FileHeader) {
+func (s *knowledgeService) processDocument(ctx context.Context, kb *application.KnowledgeBase, knowledge *application.Knowledge, file *multipart.FileHeader) {
 	knowledge.ParseStatus = "processing"
 	_ = s.repo.UpdateKnowledge(ctx, knowledge)
 
@@ -159,15 +159,15 @@ func (s *knowledgeService) processDocument(ctx context.Context, kb *repository.K
 	s.processChunks(ctx, kb, knowledge, resp.Chunks)
 }
 
-func (s *knowledgeService) processChunks(ctx context.Context, kb *repository.KnowledgeBase, knowledge *repository.Knowledge, protoChunks []*proto.Chunk) {
-	chunks := make([]*repository.Chunk, 0, len(protoChunks))
-	indexInfos := make([]*repository.IndexInfo, 0, len(protoChunks))
+func (s *knowledgeService) processChunks(ctx context.Context, kb *application.KnowledgeBase, knowledge *application.Knowledge, protoChunks []*proto.Chunk) {
+	chunks := make([]*application.Chunk, 0, len(protoChunks))
+	indexInfos := make([]*application.IndexInfo, 0, len(protoChunks))
 
 	for _, pc := range protoChunks {
 		if strings.TrimSpace(pc.Content) == "" {
 			continue
 		}
-		chunk := &repository.Chunk{
+		chunk := &application.Chunk{
 			ID:              uuid.New().String(),
 			TenantID:        knowledge.TenantID,
 			KnowledgeID:     knowledge.ID,
@@ -179,7 +179,7 @@ func (s *knowledgeService) processChunks(ctx context.Context, kb *repository.Kno
 			UpdatedAt:       time.Now(),
 		}
 		chunks = append(chunks, chunk)
-		indexInfos = append(indexInfos, &repository.IndexInfo{
+		indexInfos = append(indexInfos, &application.IndexInfo{
 			Content:         chunk.Content,
 			SourceID:        chunk.ID,
 			SourceType:      ChunkSourceType,

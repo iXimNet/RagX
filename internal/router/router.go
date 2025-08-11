@@ -16,10 +16,8 @@ import (
 type RouterParams struct {
 	dig.In
 
-	Config           *config.Config
-	KBHandler        *handler.KnowledgeBaseHandler
-	KnowledgeHandler *handler.KnowledgeHandler
-	ChunkHandler     *handler.ChunkHandler
+	Config    *config.Config
+	KBHandler *handler.KnowledgeBaseHandler
 }
 
 // NewRouter 创建新的路由
@@ -54,58 +52,9 @@ func NewRouter(params RouterParams) *gin.Engine {
 	v1 := r.Group("/api/v1")
 	{
 		RegisterKnowledgeBaseRoutes(v1, params.KBHandler)
-		RegisterKnowledgeRoutes(v1, params.KnowledgeHandler)
-		RegisterChunkRoutes(v1, params.ChunkHandler)
 	}
 
 	return r
-}
-
-// RegisterChunkRoutes 注册分块相关的路由
-func RegisterChunkRoutes(r *gin.RouterGroup, handler *handler.ChunkHandler) {
-	// 分块路由组
-	chunks := r.Group("/chunks")
-	{
-		// 获取分块列表
-		chunks.GET("/:knowledge_id", handler.ListKnowledgeChunks)
-		// 删除分块
-		chunks.DELETE("/:knowledge_id/:id", handler.DeleteChunk)
-		// 删除知识下的所有分块
-		chunks.DELETE("/:knowledge_id", handler.DeleteChunksByKnowledgeID)
-		// 更新分块信息
-		chunks.PUT("/:knowledge_id/:id", handler.UpdateChunk)
-	}
-}
-
-// RegisterKnowledgeRoutes 注册知识相关的路由
-func RegisterKnowledgeRoutes(r *gin.RouterGroup, handler *handler.KnowledgeHandler) {
-	// 知识库下的知识路由组
-	kb := r.Group("/knowledge-bases/:id/knowledge")
-	{
-		// 从文件创建知识
-		kb.POST("/file", handler.CreateKnowledgeFromFile)
-		// 从URL创建知识
-		kb.POST("/url", handler.CreateKnowledgeFromURL)
-		// 获取知识库下的知识列表
-		kb.GET("", handler.ListKnowledge)
-	}
-
-	// 知识路由组
-	k := r.Group("/knowledge")
-	{
-		// 批量获取知识
-		k.GET("/batch", handler.GetKnowledgeBatch)
-		// 获取知识详情
-		k.GET("/:id", handler.GetKnowledge)
-		// 删除知识
-		k.DELETE("/:id", handler.DeleteKnowledge)
-		// 更新知识
-		k.PUT("/:id", handler.UpdateKnowledge)
-		// 获取知识文件
-		k.GET("/:id/download", handler.DownloadKnowledgeFile)
-		// 更新图像分块信息
-		k.PUT("/image/:id/:chunk_id", handler.UpdateImageInfo)
-	}
 }
 
 // RegisterKnowledgeBaseRoutes 注册知识库相关的路由
@@ -123,9 +72,12 @@ func RegisterKnowledgeBaseRoutes(r *gin.RouterGroup, handler *handler.KnowledgeB
 		kb.PUT("/:id", handler.UpdateKnowledgeBase)
 		// 删除知识库
 		kb.DELETE("/:id", handler.DeleteKnowledgeBase)
-		// 混合搜索
-		kb.GET("/:id/hybrid-search", handler.HybridSearch)
-		// 拷贝知识库
-		kb.POST("/copy", handler.CopyKnowledgeBase)
+
+		// Add documents to a knowledge base
+		kb.POST("/:id/documents/file", handler.AddDocumentFromFile)
+		kb.POST("/:id/documents/url", handler.AddDocumentFromURL)
+
+		// Chat with a knowledge base
+		kb.POST("/:id/chat", handler.Chat)
 	}
 }

@@ -1,4 +1,4 @@
-package service
+package application
 
 import (
 	"RagX/internal/models/embedding"
@@ -96,6 +96,9 @@ type KnowledgeBaseService interface {
 	ListKnowledgeBases(ctx context.Context, tenantID uint) ([]*KnowledgeBase, error)
 	UpdateKnowledgeBase(ctx context.Context, kb *KnowledgeBase) (*KnowledgeBase, error)
 	DeleteKnowledgeBase(ctx context.Context, id string) error
+	AddDocumentFromFile(ctx context.Context, kbID string, file *multipart.FileHeader) error
+	AddDocumentFromURL(ctx context.Context, kbID string, url string) error
+	Chat(ctx context.Context, kbID string, query string) (string, error)
 }
 
 type ChunkService interface {
