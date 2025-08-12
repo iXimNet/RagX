@@ -1,6 +1,6 @@
 # Active Context: RagX
 
-**Last Updated**: 2025-08-10
+**Last Updated**: 2025-08-13
 
 ## 1. Current Focus
 The primary focus is the initial refactoring and setup of the `RagX` project. This involves cleaning the codebase, establishing the new architecture, and setting up the foundational documentation (the Memory Bank).
