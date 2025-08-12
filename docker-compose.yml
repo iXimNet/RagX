@@ -1,0 +1,27 @@
+version: '3.8'
+
+services:
+  ragx-server:
+    build:
+      context: .
+      dockerfile: ragx.Dockerfile
+    ports:
+      - "8080:8080"
+    depends_on:
+      - redis
+      - docreader
+    environment:
+      - REDIS_HOST=redis
+      - DOCREADER_ADDR=docreader:50051
+
+  docreader:
+    build:
+      context: ./services/docreader
+      dockerfile: docreader.Dockerfile
+    ports:
+      - "50051:50051"
+
+  redis:
+    image: "redis:alpine"
+    ports:
+      - "6379:6379"

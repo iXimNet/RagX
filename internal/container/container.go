@@ -4,7 +4,6 @@
 package container
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"time"
@@ -19,7 +18,6 @@ import (
 	"RagX/internal/application/service"
 	"RagX/internal/application/service/file"
 	"RagX/internal/config"
-	"RagX/internal/handler"
 	"RagX/internal/models/embedding"
 	"RagX/internal/router"
 	"RagX/internal/stream"
@@ -53,9 +51,6 @@ func BuildContainer(container *dig.Container) *dig.Container {
 	// Register goroutine pool cleanup handler
 	must(container.Invoke(registerPoolCleanup))
 
-	// Initialize retrieval engine registry for search capabilities
-	must(container.Provide(initRetrieveEngineRegistry))
-
 	// External service clients
 	must(container.Provide(initDocReaderClient))
 	must(container.Provide(stream.NewStreamManager))
@@ -66,16 +61,13 @@ func BuildContainer(container *dig.Container) *dig.Container {
 	must(container.Provide(repository.NewChunkRepository))
 
 	// Business service layer
-	must(container.Provide(func(registry application.RetrieveEngineRegistry) application.RetrieveEngine {
-		return registry.Default()
-	}))
 	must(container.Provide(service.NewKnowledgeBaseService))
 	must(container.Provide(service.NewKnowledgeService))
 	must(container.Provide(service.NewChunkService))
 	must(container.Provide(embedding.NewBatchEmbedder))
 
 	// HTTP handlers layer
-	must(container.Provide(handler.NewKnowledgeBaseHandler))
+	// TODO: Add new handlers for the simplified API
 
 	// Router configuration
 	must(container.Provide(router.NewRouter))
@@ -196,30 +188,6 @@ func initFileService(cfg *config.Config) (application.FileService, error) {
 	default:
 		return nil, fmt.Errorf("unsupported storage type: %s", os.Getenv("STORAGE_TYPE"))
 	}
-}
-
-// initRetrieveEngineRegistry initializes the retrieval engine registry
-// This is a placeholder and needs to be refactored to remove old dependencies.
-func initRetrieveEngineRegistry(db *gorm.DB, cfg *config.Config) (application.RetrieveEngineRegistry, error) {
-	// TODO: Refactor this to use the new simplified retriever interfaces and repositories.
-	// For now, return a dummy implementation.
-	return &dummyRetrieverRegistry{}, nil
-}
-
-type dummyRetrieverRegistry struct{}
-
-func (d *dummyRetrieverRegistry) GetEngine(name string) (application.RetrieveEngine, error) {
-	return &dummyRetriever{}, nil
-}
-func (d *dummyRetrieverRegistry) Default() application.RetrieveEngine {
-	return &dummyRetriever{}
-}
-
-type dummyRetriever struct{}
-
-func (d *dummyRetriever) BatchIndex(ctx context.Context, embedder embedding.Embedding, indexInfo []*application.IndexInfo) error {
-	// Dummy implementation
-	return nil
 }
 
 // initAntsPool initializes the goroutine pool

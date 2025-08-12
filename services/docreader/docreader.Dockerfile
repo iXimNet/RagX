@@ -1,0 +1,30 @@
+# Stage 1: Build the Python application
+FROM python:3.9-slim AS builder
+
+# Set the working directory
+WORKDIR /app
+
+# Copy requirements and install dependencies
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy the rest of the application source code
+COPY . .
+
+# Stage 2: Create the final lightweight image
+FROM python:3.9-slim
+
+# Set the working directory
+WORKDIR /app
+
+# Copy dependencies from builder
+COPY --from=builder /usr/local/lib/python3.9/site-packages /usr/local/lib/python3.9/site-packages
+
+# Copy the application code
+COPY src ./src
+
+# Expose the port the application runs on
+EXPOSE 50051
+
+# Command to run the application
+CMD ["python", "src/server/server.py"]

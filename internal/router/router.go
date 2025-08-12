@@ -8,7 +8,6 @@ import (
 	"go.uber.org/dig"
 
 	"RagX/internal/config"
-	"RagX/internal/handler"
 	"RagX/internal/middleware"
 )
 
@@ -16,8 +15,8 @@ import (
 type RouterParams struct {
 	dig.In
 
-	Config    *config.Config
-	KBHandler *handler.KnowledgeBaseHandler
+	Config *config.Config
+	// TODO: Add new handlers here as they are created
 }
 
 // NewRouter 创建新的路由
@@ -48,36 +47,14 @@ func NewRouter(params RouterParams) *gin.Engine {
 		c.JSON(200, gin.H{"status": "ok"})
 	})
 
+	// Serve static files for the UI
+	r.Static("/ui", "./ui")
+	r.GET("/", func(c *gin.Context) {
+		c.Redirect(302, "/ui/")
+	})
+
 	// API路由
-	v1 := r.Group("/api/v1")
-	{
-		RegisterKnowledgeBaseRoutes(v1, params.KBHandler)
-	}
+	// TODO: Register new API routes here
 
 	return r
-}
-
-// RegisterKnowledgeBaseRoutes 注册知识库相关的路由
-func RegisterKnowledgeBaseRoutes(r *gin.RouterGroup, handler *handler.KnowledgeBaseHandler) {
-	// 知识库路由组
-	kb := r.Group("/knowledge-bases")
-	{
-		// 创建知识库
-		kb.POST("", handler.CreateKnowledgeBase)
-		// 获取知识库列表
-		kb.GET("", handler.ListKnowledgeBases)
-		// 获取知识库详情
-		kb.GET("/:id", handler.GetKnowledgeBase)
-		// 更新知识库
-		kb.PUT("/:id", handler.UpdateKnowledgeBase)
-		// 删除知识库
-		kb.DELETE("/:id", handler.DeleteKnowledgeBase)
-
-		// Add documents to a knowledge base
-		kb.POST("/:id/documents/file", handler.AddDocumentFromFile)
-		kb.POST("/:id/documents/url", handler.AddDocumentFromURL)
-
-		// Chat with a knowledge base
-		kb.POST("/:id/chat", handler.Chat)
-	}
 }

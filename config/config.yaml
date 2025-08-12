@@ -4,6 +4,17 @@ server:
   host: "0.0.0.0"
   shutdown_timeout: 30s
 
+# Redis configuration
+redis:
+  host: "localhost"
+  port: 6379
+  password: ""
+  db: 0
+
+# gRPC client configuration
+grpc:
+  docreader_addr: "localhost:50051"
+
 # 知识库配置
 knowledge_base:
   chunk_size: 512

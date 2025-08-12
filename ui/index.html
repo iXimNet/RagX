@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RagX Test UI</title>
+    <style>
+        body { font-family: sans-serif; display: flex; flex-direction: column; height: 100vh; margin: 0; }
+        #header { padding: 1rem; background: #f0f0f0; border-bottom: 1px solid #ccc; }
+        #main { flex-grow: 1; display: flex; overflow: hidden; }
+        #sidebar { width: 300px; padding: 1rem; border-right: 1px solid #ccc; display: flex; flex-direction: column; }
+        #chat-container { flex-grow: 1; display: flex; flex-direction: column; padding: 1rem; }
+        #messages { flex-grow: 1; overflow-y: auto; border: 1px solid #ddd; padding: 1rem; margin-bottom: 1rem; }
+        #input-form { display: flex; }
+        #input-form input { flex-grow: 1; padding: 0.5rem; }
+        #input-form button { padding: 0.5rem 1rem; }
+        .message { margin-bottom: 0.5rem; }
+        .user-message { text-align: right; }
+    </style>
+</head>
+<body>
+    <div id="header">
+        <h1>RagX Test UI</h1>
+    </div>
+    <div id="main">
+        <div id="sidebar">
+            <h2>Upload Document</h2>
+            <form id="upload-form">
+                <input type="file" id="file-input" required>
+                <button type="submit">Upload</button>
+            </form>
+            <hr>
+            <h3>Uploaded Files</h3>
+            <ul id="file-list"></ul>
+        </div>
+        <div id="chat-container">
+            <div id="messages"></div>
+            <form id="input-form">
+                <input type="text" id="message-input" placeholder="Ask a question..." autocomplete="off">
+                <button type="submit">Send</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const uploadForm = document.getElementById('upload-form');
+        const fileInput = document.getElementById('file-input');
+        const fileList = document.getElementById('file-list');
+        const inputForm = document.getElementById('input-form');
+        const messageInput = document.getElementById('message-input');
+        const messagesContainer = document.getElementById('messages');
+
+        // Handle document upload
+        uploadForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const response = await fetch('/api/v1/knowledgebase/upload', {
+                    method: 'POST',
+                    body: formData,
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    const li = document.createElement('li');
+                    li.textContent = file.name;
+                    fileList.appendChild(li);
+                    alert('File uploaded successfully!');
+                } else {
+                    alert('File upload failed.');
+                }
+            } catch (error) {
+                console.error('Error uploading file:', error);
+                alert('An error occurred during upload.');
+            }
+        });
+
+        // Handle chat messages
+        inputForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const message = messageInput.value.trim();
+            if (!message) return;
+
+            appendMessage(message, 'user');
+            messageInput.value = '';
+
+            try {
+                const response = await fetch('/api/v1/chat/completions', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query: message }),
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    appendMessage(result.answer, 'assistant');
+                } else {
+                    appendMessage('Error: Could not get a response.', 'assistant');
+                }
+            } catch (error) {
+                console.error('Error sending message:', error);
+                appendMessage('Error: An error occurred.', 'assistant');
+            }
+        });
+
+        function appendMessage(text, sender) {
+            const messageDiv = document.createElement('div');
+            messageDiv.classList.add('message', sender + '-message');
+            messageDiv.textContent = text;
+            messagesContainer.appendChild(messageDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+    </script>
+</body>
+</html>

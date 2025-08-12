@@ -1,9 +1,11 @@
 package common
 
 import (
+	"fmt"
 	"log"
 
 	"RagX/internal/config"
+
 	"github.com/hibiken/asynq"
 )
 
@@ -15,11 +17,9 @@ var client *asynq.Client
 func InitAsyncq(config *config.Config) error {
 	cfg := config.Asynq
 	client = asynq.NewClient(asynq.RedisClientOpt{
-		Addr:         cfg.Addr,
-		Username:     cfg.Username,
-		Password:     cfg.Password,
-		ReadTimeout:  cfg.ReadTimeout,
-		WriteTimeout: cfg.WriteTimeout,
+		Addr:     fmt.Sprintf("%s:%d", cfg.Host, cfg.Port),
+		Password: cfg.Password,
+		DB:       cfg.DB,
 	})
 	go run(cfg)
 	return nil
@@ -43,14 +43,12 @@ func RegisterHandlerFunc(taskType string, handlerFunc asynq.HandlerFunc) {
 func run(config *config.AsynqConfig) {
 	srv := asynq.NewServer(
 		asynq.RedisClientOpt{
-			Addr:         config.Addr,
-			Username:     config.Username,
-			Password:     config.Password,
-			ReadTimeout:  config.ReadTimeout,
-			WriteTimeout: config.WriteTimeout,
+			Addr:     fmt.Sprintf("%s:%d", config.Host, config.Port),
+			Password: config.Password,
+			DB:       config.DB,
 		},
 		asynq.Config{
-			Concurrency: config.Concurrency,
+			Concurrency: 10, // Default concurrency
 			Queues: map[string]int{
 				"critical": 6, // Highest priority queue
 				"default":  3, // Default priority queue
